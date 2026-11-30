@@ -1,0 +1,62 @@
+name: Publish Unity WebGL demo to GitHub Pages
+
+# Official Pages deployment flow:
+# actions/checkout -> restore build from chunked Base64 (transfer branch)
+# -> actions/upload-pages-artifact -> actions/deploy-pages
+
+on:
+  push:
+    branches: [main, transfer]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout site sources (main)
+        uses: actions/checkout@v4
+        with:
+          path: site-src
+
+      - name: Checkout transfer data (binary chunks)
+        uses: actions/checkout@v4
+        with:
+          ref: transfer
+          path: transfer-data
+
+      - name: Restore WebGL build files from chunked Base64
+        run: |
+          mkdir -p site/Build
+          cp site-src/index.html site/index.html
+          cp site-src/Build/WebGL.loader.js site/Build/WebGL.loader.js
+          for name in WebGL.framework.js.unityweb WebGL.wasm.unityweb WebGL.data.unityweb; do
+            python3 site-src/tools/b64transfer.py verify transfer-data/$name
+            python3 site-src/tools/b64transfer.py decode transfer-data/$name site/Build/$name
+          done
+          ls -la site site/Build
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
