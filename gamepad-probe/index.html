@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1.0">
+<title>ゲームパッド検証ページ（Selkies Universal Touch Gamepad）</title>
+<style>
+  body { font-family: monospace; margin: 0; padding: 10px; background: #111; color: #ddd; }
+  #state { white-space: pre-wrap; font-size: 11px; line-height: 1.5; }
+  #log { white-space: pre-wrap; font-size: 11px; color: #9c9; max-height: 26vh; overflow: auto; border-top: 1px solid #333; margin-top: 6px; padding-top: 6px; }
+  h1 { font-size: 14px; margin: 4px 0; }
+  p.howto { font-size: 12px; line-height: 1.7; color: #bbb; }
+  footer { font-size: 10px; color: #888; line-height: 1.6; border-top: 1px solid #333; margin-top: 10px; padding-top: 8px; }
+  footer a { color: #9bc; }
+</style>
+</head>
+<body>
+<h1>ゲームパッド検証ページ</h1>
+<p class="howto">
+  画面に表示されるコントローラーを操作すると、下の表示（buttons / axes）が連動します。<br>
+  試してほしい操作：①Aボタンを押す ②AとBを同時に押す ③左スティックを倒す
+  ④ボタンを押したまま画面を回転させる ⑤ボタンを押したままアプリを切り替えて戻る。<br>
+  どれも、指を離したあと表示がすべて false / 0 に戻れば正常です（入力の残留なし）。
+</p>
+<div id="state">waiting…</div>
+<div id="log"></div>
+
+<div id="touch-gamepad-host"></div>
+
+<footer>
+  Universal Touch Gamepad — Selkies project
+  (<a href="https://github.com/selkies-project/selkies">github.com/selkies-project/selkies</a>,
+  addons/universal-touch-gamepad, pinned commit f114a2332672852f7845b3543b9390edfc033787).<br>
+  License: GNU General Public License v3.0 — full text: <a href="LICENSE.txt">LICENSE.txt</a>.
+  The JavaScript file itself is the corresponding source.<br>
+  Modifications (2026-12-01): in the "modern" profile, the touch clusters were split
+  (face buttons one cluster each; system cluster split in two) so that no cluster
+  overlaps another control — the original layout made simultaneous A+B presses
+  impossible. Details are in the header comment of universalTouchGamepad.js.
+  This page is a playtest-verification tool only and is not part of any product build.
+</footer>
+
+<script src="universalTouchGamepad.js"></script>
+<script>
+  var logEl = document.getElementById('log');
+  var stateEl = document.getElementById('state');
+  window.__events = [];
+
+  function logEvent(msg) {
+    var line = (performance.now() / 1000).toFixed(3) + ' ' + msg;
+    window.__events.push(line);
+    logEl.textContent += line + '\n';
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+  window.addEventListener('gamepadconnected', function (e) {
+    logEvent('gamepadconnected: ' + e.gamepad.id + ' index=' + e.gamepad.index);
+  });
+  window.addEventListener('gamepaddisconnected', function (e) {
+    logEvent('gamepaddisconnected: ' + e.gamepad.id);
+  });
+  document.addEventListener('visibilitychange', function () {
+    logEvent('visibilitychange: ' + document.visibilityState);
+  });
+  window.addEventListener('blur', function () { logEvent('window blur'); });
+  window.addEventListener('focus', function () { logEvent('window focus'); });
+
+  function snapshot() {
+    var pads = navigator.getGamepads ? navigator.getGamepads() : [];
+    for (var i = 0; i < pads.length; i++) {
+      var p = pads[i];
+      if (!p) continue;
+      return {
+        id: p.id, index: p.index, connected: p.connected, mapping: p.mapping,
+        buttons: Array.prototype.map.call(p.buttons, function (b) {
+          return { pressed: b.pressed, value: Math.round(b.value * 100) / 100 };
+        }),
+        axes: Array.prototype.map.call(p.axes, function (a) { return Math.round(a * 100) / 100; })
+      };
+    }
+    return null;
+  }
+  window.__getState = snapshot;
+
+  var prev = '';
+  function tick() {
+    var s = snapshot();
+    stateEl.textContent = s ? JSON.stringify(s, null, 1) : 'no gamepad';
+    var key = s ? JSON.stringify([s.buttons, s.axes]) : '';
+    if (key !== prev) {
+      if (prev !== '') logEvent('state change: ' + key);
+      prev = key;
+    }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+
+  window.postMessage({
+    type: 'TOUCH_GAMEPAD_SETUP',
+    payload: { targetDivId: 'touch-gamepad-host', initialProfileName: 'modern', visible: true }
+  }, window.location.origin);
+  logEvent('setup message sent');
+</script>
+</body>
+</html>
