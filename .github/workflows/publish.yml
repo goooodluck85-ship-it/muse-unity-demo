@@ -1,12 +1,13 @@
 name: Publish Unity WebGL demo to GitHub Pages
 
 # Official Pages deployment flow:
-# actions/checkout -> restore build from chunked Base64 (transfer branch)
-# -> actions/upload-pages-artifact -> actions/deploy-pages
+# checkout -> assemble site dir -> actions/upload-pages-artifact -> actions/deploy-pages
+# The WebGL build files (including binaries) are stored directly in this
+# repository under Build/, so no restore step is needed.
 
 on:
   push:
-    branches: [main, transfer]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -25,26 +26,14 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Checkout site sources (main)
+      - name: Checkout
         uses: actions/checkout@v4
-        with:
-          path: site-src
 
-      - name: Checkout transfer data (binary chunks)
-        uses: actions/checkout@v4
-        with:
-          ref: transfer
-          path: transfer-data
-
-      - name: Restore WebGL build files from chunked Base64
+      - name: Assemble site directory
         run: |
-          mkdir -p site/Build
-          cp site-src/index.html site/index.html
-          cp site-src/Build/WebGL.loader.js site/Build/WebGL.loader.js
-          for name in WebGL.framework.js.unityweb WebGL.wasm.unityweb WebGL.data.unityweb; do
-            python3 site-src/tools/b64transfer.py verify transfer-data/$name
-            python3 site-src/tools/b64transfer.py decode transfer-data/$name site/Build/$name
-          done
+          mkdir -p site
+          cp index.html site/index.html
+          cp -r Build site/Build
           ls -la site site/Build
 
       - name: Setup Pages
