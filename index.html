@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Unity Verification Demo — muse-unity-demo</title>
+<style>
+  html, body { margin: 0; padding: 0; height: 100%; background: #1c2b1c; overflow: hidden; }
+  #unity-canvas { width: 100%; height: 100%; display: block; touch-action: none; }
+  #msg { position: fixed; inset: auto 0 8px 0; text-align: center; color: #cfd8cf;
+         font: 13px/1.5 system-ui, sans-serif; pointer-events: none; }
+</style>
+</head>
+<body>
+<canvas id="unity-canvas"></canvas>
+<div id="msg">読み込み中… タップ／クリックでバットを振れます</div>
+<script src="Build/WebGL.loader.js"></script>
+<script>
+  createUnityInstance(document.querySelector("#unity-canvas"), {
+    dataUrl: "Build/WebGL.data.unityweb",
+    frameworkUrl: "Build/WebGL.framework.js.unityweb",
+    codeUrl: "Build/WebGL.wasm.unityweb",
+    streamingAssetsUrl: "StreamingAssets",
+    companyName: "Muse Verification",
+    productName: "unity-verify",
+    productVersion: "0.1",
+  }).then(function () {
+    document.getElementById("msg").textContent = "タップ／クリックでスイング！";
+  }).catch(function (message) {
+    document.getElementById("msg").textContent = "読み込みに失敗しました: " + message;
+  });
+</script>
+</body>
+</html>
