@@ -34,6 +34,7 @@ jobs:
           mkdir -p site
           cp index.html site/index.html
           cp -r Build site/Build
+          if [ -d gamepad-probe ]; then cp -r gamepad-probe site/gamepad-probe; fi
           ls -la site site/Build
 
       - name: Setup Pages
