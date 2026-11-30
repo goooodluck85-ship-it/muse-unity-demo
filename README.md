@@ -17,3 +17,5 @@ Content-Encoding header, so the browser decompresses via the fallback).
 No source project, credentials, or license material is included in this repository.
 
 Live demo: https://goooodluck85-ship-it.github.io/muse-unity-demo/
+
+<!-- pages deploy re-run: 2026-12-01 -->
