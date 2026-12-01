@@ -2,20 +2,79 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Unity Verification Demo — muse-unity-demo</title>
 <style>
-  html, body { margin: 0; padding: 0; height: 100%; background: #1c2b1c; overflow: hidden; }
+  html, body { margin: 0; padding: 0; height: 100%; background: #1c2b1c; overflow: hidden;
+    font-family: system-ui, -apple-system, "Hiragino Sans", sans-serif; }
   #unity-canvas { width: 100%; height: 100%; display: block; touch-action: none; }
+
+  #hud { position: fixed; top: 0; left: 0; right: 0; padding: calc(8px + env(safe-area-inset-top)) 12px 8px;
+    color: #fff; background: rgba(10, 20, 10, 0.55); pointer-events: none; z-index: 5; }
+  #hud-howto { font-size: 15px; font-weight: 600; line-height: 1.45; }
+  #hud-score { font-size: 17px; font-weight: 700; margin-top: 4px; }
+  #hud-status { font-size: 13px; color: #cfd8cf; margin-top: 2px; }
+  #hud-result { position: fixed; top: 22%; left: 0; right: 0; text-align: center;
+    font-size: 44px; font-weight: 800; color: #ffd94d; text-shadow: 0 2px 10px rgba(0,0,0,0.6);
+    pointer-events: none; z-index: 5; }
+
+  .btn { position: fixed; z-index: 10; border: none; border-radius: 9999px; color: #fff;
+    font-weight: 800; touch-action: none; -webkit-user-select: none; user-select: none;
+    -webkit-tap-highlight-color: transparent; cursor: pointer; }
+  #btn-swing { right: calc(18px + env(safe-area-inset-right)); bottom: calc(22px + env(safe-area-inset-bottom));
+    width: 148px; height: 148px; font-size: 26px; background: #d43a2f;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.45); }
+  #btn-swing.pressed { background: #a82a21; transform: scale(0.94); }
+  #btn-reset { left: calc(14px + env(safe-area-inset-left)); bottom: calc(22px + env(safe-area-inset-bottom));
+    width: 84px; height: 84px; font-size: 15px; background: rgba(40, 60, 40, 0.85);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.4); }
+  #btn-reset.pressed { background: rgba(24, 38, 24, 0.95); }
+
   #msg { position: fixed; inset: auto 0 8px 0; text-align: center; color: #cfd8cf;
-         font: 13px/1.5 system-ui, sans-serif; pointer-events: none; }
+    font-size: 13px; pointer-events: none; z-index: 4; }
 </style>
 </head>
 <body>
 <canvas id="unity-canvas"></canvas>
-<div id="msg">読み込み中… タップ／クリックでバットを振れます</div>
+
+<div id="hud">
+  <div id="hud-howto">遊び方：ボールがバットに近づいたら、右下の「スイング」ボタンをタップ！</div>
+  <div id="hud-score">ヒット 0　空振り 0　スイング 0</div>
+  <div id="hud-status">読み込み中…</div>
+</div>
+<div id="hud-result"></div>
+
+<button id="btn-reset" class="btn" type="button">リトライ</button>
+<button id="btn-swing" class="btn" type="button">スイング</button>
+
+<div id="msg">読み込み中…</div>
+
 <script src="Build/WebGL.loader.js"></script>
 <script>
+  var unityInstance = null;
+  window.__setHud = function (h) {
+    if (h.score !== undefined) document.getElementById("hud-score").textContent = h.score;
+    if (h.status !== undefined) document.getElementById("hud-status").textContent = h.status;
+    if (h.result !== undefined) document.getElementById("hud-result").textContent = h.result;
+  };
+  function sendToGame(method) {
+    if (unityInstance) unityInstance.SendMessage("DemoUI", method);
+  }
+  function wireButton(id, method) {
+    var el = document.getElementById(id);
+    el.addEventListener("pointerdown", function (e) {
+      e.preventDefault();
+      el.classList.add("pressed");
+      sendToGame(method);
+    });
+    ["pointerup", "pointercancel", "pointerleave"].forEach(function (t) {
+      el.addEventListener(t, function () { el.classList.remove("pressed"); });
+    });
+    el.addEventListener("click", function (e) { e.preventDefault(); });
+  }
+  wireButton("btn-swing", "StartSwingFromPage");
+  wireButton("btn-reset", "ResetFromPage");
+
   createUnityInstance(document.querySelector("#unity-canvas"), {
     dataUrl: "Build/WebGL.data.unityweb",
     frameworkUrl: "Build/WebGL.framework.js.unityweb",
@@ -24,10 +83,13 @@
     companyName: "Muse Verification",
     productName: "unity-verify",
     productVersion: "0.1",
-  }).then(function () {
-    document.getElementById("msg").textContent = "タップ／クリックでスイング！";
+  }).then(function (instance) {
+    unityInstance = instance;
+    document.getElementById("msg").textContent = "";
+    document.getElementById("hud-status").textContent = "入力受付中：スイングボタンをタップできます";
   }).catch(function (message) {
     document.getElementById("msg").textContent = "読み込みに失敗しました: " + message;
+    document.getElementById("hud-status").textContent = "読み込みに失敗しました";
   });
 </script>
 </body>
