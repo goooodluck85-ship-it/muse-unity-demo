@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>VirtualPad 検証ビルド</title>
+<style>
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #000; }
+  #unity-canvas { width: 100%; height: 100%; display: block; touch-action: none; }
+  #hint {
+    position: fixed; top: 8px; left: 50%; transform: translateX(-50%);
+    max-width: 92vw; box-sizing: border-box;
+    background: rgba(0,0,0,0.55); color: #fff; border-radius: 10px;
+    padding: 8px 12px; font: 13px/1.5 -apple-system, sans-serif;
+    text-align: center; pointer-events: none; z-index: 10;
+    transition: opacity 0.8s;
+  }
+  #status { position: fixed; bottom: 10px; left: 50%; transform: translateX(-50%);
+    color: #cfd8dc; font: 12px -apple-system, sans-serif; pointer-events: none; z-index: 10; }
+</style>
+</head>
+<body>
+<canvas id="unity-canvas" tabindex="-1"></canvas>
+<div id="hint">スティック/ボタンで操作できます。右上の <b>EDIT</b> で編集モード（部品の表示・移動・サイズ・透明度）、<b>PAD</b> でパッド表示の切り替え。設定は端末に自動保存されます。</div>
+<div id="status">読み込み中…</div>
+<script src="Build/WebGL.loader.js"></script>
+<script>
+  var statusEl = document.getElementById('status');
+  createUnityInstance(document.querySelector('#unity-canvas'), {
+    dataUrl: 'Build/WebGL.data.unityweb',
+    frameworkUrl: 'Build/WebGL.framework.js.unityweb',
+    codeUrl: 'Build/WebGL.wasm.unityweb',
+    streamingAssetsUrl: 'StreamingAssets',
+    companyName: 'MuseVerify',
+    productName: 'UnityVerify',
+    productVersion: '0.1',
+  }).then(function () {
+    statusEl.textContent = '';
+    setTimeout(function () { document.getElementById('hint').style.opacity = '0'; }, 14000);
+  }).catch(function (msg) {
+    statusEl.textContent = '読み込みに失敗しました: ' + msg;
+  });
+</script>
+</body>
+</html>
