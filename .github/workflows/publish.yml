@@ -35,6 +35,7 @@ jobs:
           cp index.html site/index.html
           cp -r Build site/Build
           if [ -d gamepad-probe ]; then cp -r gamepad-probe site/gamepad-probe; fi
+          if [ -d virtualpad ]; then cp -r virtualpad site/virtualpad; fi
           ls -la site site/Build
 
       - name: Setup Pages
