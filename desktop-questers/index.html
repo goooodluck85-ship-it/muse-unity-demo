@@ -8,9 +8,10 @@
 *{box-sizing:border-box}body{margin:0;background:#101329;color:#fff9e9;display:flex;align-items:center;justify-content:center;height:100vh;height:100dvh;overflow:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);font:16px system-ui,sans-serif}
 main{height:100%;width:100%;display:grid;place-items:center;position:relative}
 canvas{display:block;user-select:none;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;position:absolute}
+#wall{position:absolute;top:12%;right:2%;padding:5px 10px;background:#19233d;color:#ffd565;border:2px solid #42587a;cursor:pointer;font-size:14px}
 #notice{position:absolute;top:10%;background:#19233d;border:2px solid #ffca55;padding:6px 10px;pointer-events:none}
 </style>
-<main><canvas aria-label="Desktop Questers 自動冒険。下部のタブから装備と編成を変更できます。"></canvas><div hidden id="notice"></div></main>
+<main><canvas aria-label="Desktop Questers 自動冒険。下部のタブから装備と編成を変更できます。"></canvas><label id="wall" hidden>壁紙を選ぶ<input hidden type="file" accept="image/*"></label><div hidden id="notice"></div></main>
 <script>'use strict';
 const int=Math.trunc, float=Number, str=String, maxi=Math.max, mini=Math.min, abs= Math.abs,
 floori=Math.floor, ceili=Math.ceil, sqrt=Math.sqrt, sin=Math.sin, cos=Math.cos, PI=Math.PI,
@@ -39,7 +40,10 @@ const ROAD_INTERVAL = 112;
 const ROAD_CLEARANCE = 90;
 const ROAD_CHANCE = 10;
 const ROAD_RISK_BONUS = 3;
-const HOME = [412,448];
+const HOME = [158,434];
+const TOWN_TIME = 84;
+const SWORD_PRICE = 12;
+const HERB_PRICE = 4;
 const REST = 70;
 const SEARCH = 32;
 const SHOW = 44;
@@ -252,7 +256,7 @@ function rank_for(roll_value) {
 	}
 	return 0;
 }
-function loot(s, site, boss) {
+function loot(s, site, boss, sword = false) {
 	let bonus = int(distance(HOME,site.pos)/40.0) + site.risk*5 + area_tier(s)*6;
 	let rank = rank_for(roll(s,1000+bonus*2) - bonus);
 	if (boss) {
@@ -261,6 +265,9 @@ function loot(s, site, boss) {
 	let kind = roll(s,5);
 	if (roll(s,100) < 45) {
 		kind = int(site.bias)%5;
+	}
+	if (sword) {
+		kind = 0;
 	}
 	let profile = region(s);
 	let attack = 1 + rank + roll(s,profile.spread[0]) + profile.bonus[0];
@@ -344,16 +351,127 @@ function strength_full(s) {
 	}
 	return result;
 }
-return {HZ,PACE_CROSS,PACE_LABEL,SCALE_K,SCALE_LABEL,BOSS,AREAS,GAP,TRAIL,STRIDE,ROAD_INTERVAL,ROAD_CLEARANCE,ROAD_CHANCE,ROAD_RISK_BONUS,HOME,REST,SEARCH,SHOW,MAX_STOPS,SCOUT_SITES,LOW_HP,LOG_MAX,BAG_MAX,LEVEL_MAX,XP_CURVE_START,XP_CURVE_GAIN,RESERVE_INTERVAL,EXCHANGE_GOLD,RECRUIT_CHANCE,DEMO_FIRST,DEMO_EVENTS,ENEMY_PERIOD,RESPAWN,CHALLENGE,BOSS_HP_MIN,ARMY_LIMIT,CHEST_CHANCE,RISK_PENALTY,FOE_HP,FOE_HP_GAIN,FOE_ATTACK,FOE_ATTACK_GAIN,BOSS_HP,BOSS_HP_GAIN,BOSS_ATTACK,BOSS_ATTACK_GAIN,OPENING,FOE_OPENING,FOE_INTERVAL,BOSS_PERIOD,VARIANCE,DRAIN,EVENT_MAX,REWARD_GOLD,RANK_GOLD,ZONE_GOLD,DAY,SAVE_PERIOD,RETRY,RETRY_SAME_POWER,OFFLINE,WORLD_MAX,WORLD_MIN,DANGER,COOLDOWN,SEED,NAMES,JOBS,LIFE,ATK,INTERVAL,DEF,HEAL_AT,HEAL,RANK,COLOR,LIMITS,GEAR,ICONS,OLD_FOES,SITES,WILD,NATURAL,pace_index,walk_speed,pace_scale,scaled,scale_index,world_scale,area_index,area_tier,region,foe,gear_name,roll,distance,new_road,reset_path,power,cap,defense,strength,log_event,sound,empty_gear,member,required_xp,grow,rank_for,loot,stash_item,exchange_index,gear_score,store_drop,strength_full};})();
+return {HZ,PACE_CROSS,PACE_LABEL,SCALE_K,SCALE_LABEL,BOSS,AREAS,GAP,TRAIL,STRIDE,ROAD_INTERVAL,ROAD_CLEARANCE,ROAD_CHANCE,ROAD_RISK_BONUS,HOME,TOWN_TIME,SWORD_PRICE,HERB_PRICE,REST,SEARCH,SHOW,MAX_STOPS,SCOUT_SITES,LOW_HP,LOG_MAX,BAG_MAX,LEVEL_MAX,XP_CURVE_START,XP_CURVE_GAIN,RESERVE_INTERVAL,EXCHANGE_GOLD,RECRUIT_CHANCE,DEMO_FIRST,DEMO_EVENTS,ENEMY_PERIOD,RESPAWN,CHALLENGE,BOSS_HP_MIN,ARMY_LIMIT,CHEST_CHANCE,RISK_PENALTY,FOE_HP,FOE_HP_GAIN,FOE_ATTACK,FOE_ATTACK_GAIN,BOSS_HP,BOSS_HP_GAIN,BOSS_ATTACK,BOSS_ATTACK_GAIN,OPENING,FOE_OPENING,FOE_INTERVAL,BOSS_PERIOD,VARIANCE,DRAIN,EVENT_MAX,REWARD_GOLD,RANK_GOLD,ZONE_GOLD,DAY,SAVE_PERIOD,RETRY,RETRY_SAME_POWER,OFFLINE,WORLD_MAX,WORLD_MIN,DANGER,COOLDOWN,SEED,NAMES,JOBS,LIFE,ATK,INTERVAL,DEF,HEAL_AT,HEAL,RANK,COLOR,LIMITS,GEAR,ICONS,OLD_FOES,SITES,WILD,NATURAL,pace_index,walk_speed,pace_scale,scaled,scale_index,world_scale,area_index,area_tier,region,foe,gear_name,roll,distance,new_road,reset_path,power,cap,defense,strength,log_event,sound,empty_gear,member,required_xp,grow,rank_for,loot,stash_item,exchange_index,gear_score,store_drop,strength_full};})();
+const Roads=(()=>{
+const MAPS = [ {"town":["花の街 リンデ",364,122,578,300],"fort":[1024,282], "icons":[[90,158],[226,153],[85,281],[251,330],[635,391],[432,252],[527,252],[877,308],[980,421],[946,148],[1175,248],[1183,428]], "points":[C.HOME,[288,434],[303,388],[335,362],[267,324],[196,283],[100,260], [407,389],[474,394],[545,402],[544,346],[557,298],[578,251],[623,205],[686,165], [733,175],[776,185],[816,202],[855,222],[901,259],[971,283], [600,437],[635,457],[698,520],[746,565],[797,526],[848,493],[919,448],[983,430],[1060,454],[1159,493], [481,288],[481,252],[620,381],[1111,303],[923,365],[184,220]], "paths":[["trail",0,1,2,3],["art",6,5,4,3,7,8,9,10,11,12,13,14,15],["bridge",15,16,17], ["art",17,18],["trail",18,19,20,34],["trail",19,35,28],["art",9,21,22,23,24,25,26], ["bridge",26,27],["art",27,28,29,30],["trail",11,31,32],["trail",21,33],["trail",5,36]], "danger":[950,112,1230,460]}, {"town":["砂の街 ナジュ",463,120,680,294],"fort":[1032,284], "icons":[[98,154],[520,245],[88,295],[313,320],[577,423],[255,157],[625,245],[860,412],[730,428],[881,154],[1170,173],[1175,378]], "points":[C.HOME,[288,434],[341,435],[291,394],[255,350],[201,292],[144,258],[77,237], [409,470],[492,484],[594,490],[675,504],[720,525],[804,577],[883,609],[934,613], [965,568],[1032,534],[1123,493],[1178,432],[1102,377],[1029,348],[941,371],[858,425], [783,460],[706,459],[604,451],[547,391],[532,346],[567,300],[573,245], [679,281],[692,248],[773,229],[881,208],[974,242],[1102,237],[186,196]], "paths":[["trail",0,1,2],["art",7,6,5,4,3,2,8,9,10,11,12,13,14,15,16,17,18], ["trail",18,19,20,21,22,23,24,25,26,27,28,29,30],["trail",26,10],["trail",24,12], ["trail",29,31,32,33,34,35,36,20],["trail",5,37]], "danger":[790,100,1240,475]}, {"town":["雪の街 フロスト",872,266,1090,445],"fort":[1110,174], "icons":[[86,212],[267,167],[86,353],[247,340],[466,417],[929,396],[1033,396],[892,185],[706,398],[757,147],[1190,298],[1170,428]], "points":[C.HOME,[288,434],[343,399],[385,351],[425,384],[455,432],[489,451],[506,489], [554,505],[604,511],[638,501],[668,451],[700,439],[746,446],[773,438],[815,416], [846,392],[854,363],[841,341],[800,314],[812,263],[841,225],[891,217],[931,193], [970,194],[1023,205],[1052,166],[1086,131],[951,421],[981,396],[1120,408],[1166,347], [288,300],[208,275],[118,281],[347,227],[731,280],[777,206]], "paths":[["trail",0,1,2,3],["art",3,4,5,6,7,8,9,10,11,12,13,14],["bridge",14,15], ["art",15,16,17,18,19,20,21,22,23,24,25,26,27],["trail",16,28,29],["trail",28,30,31], ["ice",3,32,33,34],["ice",32,35],["trail",21,37,36,19]], "danger":[58,166,390,382]} ];
+function generated_town(x) {
+	return ["旅人の街 ミナト",x-170,131,x+64,297];
+}
+function generated(x) {
+	return {"town":generated_town(x),"danger":[], "points":[C.HOME,[288,434],[326,324],[326,184],[x-48,183],[x-48,271],[x,384], [861,375],[882,188],[1094,206],[1094,361],[141,205],[141,316]], "paths":[["trail",0,1,2,3,4,8,9,10,7,6,1],["trail",2,5,6],["trail",4,5],["trail",7,8],["trail",3,11,12,2]]};
+}
+function layout(world) {
+	if (world.map < 0) {
+		return generated(world.cross);
+	}
+	return MAPS[world.map];
+}
+function inside(rect,pos,start = 0) {
+	return rect.length >= start+4 && pos[0] >= rect[start] && pos[1] >= rect[start+1] && pos[0] <= rect[start+2] && pos[1] <= rect[start+3];
+}
+function in_town(world,pos) {
+	if (world.map < 0) {
+		return inside(generated_town(world.cross),pos,1);
+	}
+	return inside(layout(world).town,pos,1);
+}
+function nearest(points,pos) {
+	if (C.distance(pos,C.HOME) == 0) {
+		return 0;
+	}
+	let best = 1;
+	let gap = C.distance(points[best],pos);
+	for (const i of range(2,points.length)) {
+		let d = C.distance(points[i],pos);
+		if (d < gap) {
+			best = i;
+			gap = d;
+		}
+	}
+	return best;
+}
+function routes(map,origin) {
+	let points = map.points;
+	let start = nearest(points,origin);
+	let dist = [];
+	let prev = [];
+	let edges = [];
+	let done = [];
+	for (const i of range(points.length)) {
+		dist.push(1000000);
+		prev.push(-1);
+		edges.push([]);
+		done.push(false);
+	}
+	for (const chain of map.paths) {
+		for (const i of range(2,chain.length)) {
+			let a = chain[i-1];
+			let b = chain[i];
+			edges[a].push(b);
+			edges[b].push(a);
+		}
+	}
+	dist[start] = 0;
+	while (true) {
+		let node = -1;
+		for (const i of range(points.length)) {
+			if (! done[i] && (node < 0 || dist[i] < dist[node])) {
+				node = i;
+			}
+		}
+		if (node < 0) {
+			break;
+		}
+		done[node] = true;
+		for (const other of edges[node]) {
+			let cost = dist[node]+C.distance(points[node],points[other]);
+			if (cost < dist[other]) {
+				dist[other] = cost;
+				prev[other] = node;
+			}
+		}
+	}
+	return {"points":points,"origin":origin,"start":start,"dist":dist,"prev":prev};
+}
+function length(routes_from,dest) {
+	let points = routes_from.points;
+	let goal = nearest(points,dest);
+	return C.distance(routes_from.origin,points[routes_from.start])+routes_from.dist[goal]+C.distance(points[goal],dest);
+}
+function path(map,origin,dest) {
+	let tree = routes(map,origin);
+	let points = map.points;
+	let cursor = nearest(points,dest);
+	let via = [];
+	while (cursor >= 0) {
+		let p = points[cursor];
+		if (C.distance(p,origin) > 0 && C.distance(p,dest) > 0) {
+			via.unshift(p.slice());
+		}
+		cursor = tree.prev[cursor];
+	}
+	return via;
+}
+return {MAPS,generated_town,generated,layout,inside,in_town,nearest,routes,length,path};})();
 const Provider=(()=>{
-function snapshot(mode) {
+function snapshot(mode,area = 0) {
 	let icons = [];
-	if (mode == "mock") {
+	if (mode == "mock" || mode == "wallpaper") {
 		for (const i of range(C.SITES.length)) {
 			let row = C.SITES[i];
-			icons.push(["mock"+str(i),row[0],row[1],row[2],row[3]]);
+			let pos = [row[2],row[3]];
+			if (mode == "mock") {
+				pos = Roads.MAPS[area].icons[i];
+			}
+			icons.push(["mock"+str(i),row[0],row[1],pos[0],pos[1]]);
 		}
-		return {"status":"ok","icons":icons,"demo":true};
+		if (mode == "mock") {
+			return {"status":"ok","icons":icons,"demo":true,"map":area};
+		}
+		return {"status":"ok","icons":icons};
+	}
+	if (mode == "bare") {
+		return {"status":"empty","icons":[],"map":area};
 	}
 	return {"status":mode,"icons":icons};
 }
@@ -372,7 +490,7 @@ function site(uid, label, kind, x, y) {
 	}
 	return {"uid":uid,"label":label,"kind":kind,"pos":[clampi(x,58,1222),clampi(y,144,434)],"bias":bias,"risk":0,"until":0,"visits":0};
 }
-function castle(sites) {
+function castle(sites,town = []) {
 	if (sites.length == 0) {
 		return [1016,260];
 	}
@@ -382,6 +500,9 @@ function castle(sites) {
 	for (const x of range(112,1169,24)) {
 		for (const y of range(210,411,25)) {
 			let pos = [x,y];
+			if (town.length > 0 && x > town[1]-65 && x < town[3]+65 && y < town[4]+80) {
+				continue;
+			}
 			let nearest = C.DANGER;
 			let density = 0;
 			for (const t of sites) {
@@ -393,7 +514,7 @@ function castle(sites) {
 				continue;
 			}
 			let home = C.distance(C.HOME,pos);
-			let camp = C.distance([145,425],pos);
+			let camp = C.distance([C.HOME[0]-64,C.HOME[1]-18],pos);
 			let score = density + mini(home,410)*0.25;
 			score -= maxi(0,180-home)*4 + maxi(0,178-camp)*8;
 			let clearance = mini(122,nearest);
@@ -416,12 +537,69 @@ function place_fort(world) {
 			icons.push(t);
 		}
 	}
-	let pos = castle(icons);
+	let pos = [0,0];
+	if (world.map >= 0) {
+		pos = Roads.layout(world).fort;
+	}
+	else {
+		pos = castle(icons,Roads.layout(world).town);
+	}
 	for (const t of world.sites) {
 		t.risk = risk_at(pos,t.pos);
 	}
 	world.fort = site("boss","魔王城","castle",pos[0],pos[1]);
 	world.fort.risk = 4;
+}
+function facility(t) {
+	if (t.kind == "zip" || t.kind == "folder") {
+		return "武器屋";
+	}
+	if (t.kind == "text" || t.kind == "photo") {
+		return "道具屋";
+	}
+	if (t.kind == "music") {
+		return "酒場";
+	}
+	return "宿屋";
+}
+function is_shop(world,t) {
+	return ! has(C.NATURAL,t.kind) && t.uid != "boss" && Roads.in_town(world,t.pos);
+}
+function shops(world) {
+	let result = [];
+	for (const t of world.sites) {
+		if (is_shop(world,t)) {
+			result.push(t);
+		}
+	}
+	if (result.length == 0) {
+		let rect = Roads.layout(world).town;
+		result.push(site("town_inn","旅人の宿","inn",int((rect[1]+rect[3])/2.0),rect[4]-48));
+	}
+	return result;
+}
+function setup(world,area) {
+	world.map = area;
+	world.cross = 565;
+	if (area < 0) {
+		let total = 0;
+		let n = 0;
+		for (const t of world.sites) {
+			if (! has(C.NATURAL,t.kind)) {
+				n += 1;
+				total += t.pos[0];
+			}
+		}
+		if (n > 0) {
+			world.cross = clampi(roundi(total/float(n)),497,590);
+		}
+	}
+	place_fort(world);
+	for (const t of world.sites) {
+		if (is_shop(world,t)) {
+			t.risk = 0;
+		}
+	}
 }
 function generate(snapshot) {
 	let sites = [];
@@ -444,70 +622,51 @@ function generate(snapshot) {
 		}
 	}
 	let world = {"status":status,"sites":sites,"demo":has(snapshot,"demo") && snapshot.demo};
-	place_fort(world);
+	let area = -1;
+	if (has(snapshot,"map") && is_int(snapshot.map) && snapshot.map >= 0 && snapshot.map < Roads.MAPS.length) {
+		area = snapshot.map;
+	}
+	setup(world,area);
+	let field = 0;
+	for (const t of sites) {
+		if (! is_shop(world,t)) {
+			field += 1;
+		}
+	}
 	for (const i of range(C.SITES.length)) {
-		if (sites.length >= mini(C.WORLD_MIN,C.WORLD_MAX)) {
+		if (sites.length >= C.WORLD_MIN && field >= C.SCOUT_SITES) {
 			break;
 		}
-		let p = C.SITES[i];
-		let free = C.distance(world.fort.pos,[p[2],p[3]]) >= 122;
+		let row = C.SITES[i];
+		let p = [row[2],row[3]];
+		if (world.map >= 0) {
+			p = Roads.layout(world).icons[i];
+		}
+		let free = C.distance(world.fort.pos,p) >= 122 && ! Roads.in_town(world,p);
 		for (const t of sites) {
-			if (C.distance(t.pos,[p[2],p[3]]) < 99) {
+			if (C.distance(t.pos,p) < 99) {
 				free = false;
 			}
 		}
 		if (free) {
-			let wild = site("wild"+str(i),C.WILD[i%3],C.NATURAL[i%3],p[2],p[3]);
+			if (sites.length >= C.WORLD_MAX) {
+				for (const j of range(sites.length-1,-1,-1)) {
+					if (is_shop(world,sites[j])) {
+						sites.splice(j,1);
+						break;
+					}
+				}
+			}
+			let wild = site("wild"+str(i),C.WILD[i%3],C.NATURAL[i%3],p[0],p[1]);
 			wild.risk = risk_at(world.fort.pos,wild.pos);
 			sites.push(wild);
+			field += 1;
 		}
 	}
 	return world;
 }
 function waypoints(s,dest) {
-	if (! s.world.demo) {
-		return [];
-	}
-	let a = s.pos;
-	let b = dest;
-	if (a[0] > b[0]) {
-		a = dest;
-		b = s.pos;
-	}
-	let path = [];
-	let terrain = C.region(s).terrain;
-	if (terrain == "meadow" && a[0] < 730 && b[0] >= 820) {
-		if (a[1]+b[1] < 610) {
-			path = [[712,162],[831,203]];
-		}
-		else {
-			path = [[836,491],[921,440]];
-		}
-	}
-	else if (terrain == "mountain" && a[0] < 710 && b[0] >= 820) {
-		path = [[749,447],[821,411]];
-	}
-	else if (terrain == "desert") {
-		if (a[0] < 345 && b[0] > 510 && a[1]+b[1] >= 570 && a[1]+b[1] < 825) {
-			path = [[342,389],[423,425],[510,381]];
-		}
-		else if (a[0] < 345 && b[0] >= 345 && b[1] > 400) {
-			path = [[313,391]];
-		}
-		else if (a[0] <= 510 && a[1] > 400 && b[0] > 510 && b[1] < 300) {
-			path = [[520,407]];
-		}
-		else if (a[0] >= 345 && b[0] <= 510 && mini(a[1],b[1]) < 285 && maxi(a[1],b[1]) > 400) {
-			path = [[516,275],[525,392]];
-			if (a[1] > b[1]) {
-				path.reverse();
-			}
-		}
-	}
-	if (a[0] != s.pos[0]) {
-		path.reverse();
-	}
-	return path;
+	return Roads.path(Roads.layout(s.world),s.pos,dest);
 }
 function plan(s,dest) {
 	C.reset_path(s);
@@ -520,6 +679,13 @@ function retarget(s) {
 	let target = null;
 	if (s.target.uid == "boss") {
 		target = s.world.fort;
+	}
+	else if (s.target.kind == "inn") {
+		for (const shop of shops(s.world)) {
+			if (shop.kind == "inn") {
+				target = shop;
+			}
+		}
 	}
 	else {
 		for (const t of s.world.sites) {
@@ -545,6 +711,9 @@ function retarget(s) {
 }
 function refresh(s, snapshot) {
 	let world = generate(snapshot);
+	if (world.map >= 0 && world.map != s.area) {
+		setup(world,s.area);
+	}
 	for (const t of world.sites) {
 		for (const old of s.world.sites) {
 			if (t.uid == old.uid) {
@@ -554,10 +723,19 @@ function refresh(s, snapshot) {
 			}
 		}
 	}
+	let changed = s.world.map != world.map || s.world.cross != world.cross;
 	s.world = world;
 	retarget(s);
+	if (changed) {
+		if (s.phase == "walk" || s.road.resume == "walk") {
+			plan(s,s.target.pos);
+		}
+		else if (s.phase == "return" || s.road.resume == "return") {
+			plan(s,C.HOME);
 }
-return {site,castle,risk_at,place_fort,generate,waypoints,plan,retarget,refresh};})();
+}
+}
+return {site,castle,risk_at,place_fort,facility,is_shop,shops,setup,generate,waypoints,plan,retarget,refresh};})();
 const Battle=(()=>{
 function begin(s, boss, t) {
 	let enemy = int(t.bias + C.roll(s,C.BOSS)) % C.BOSS;
@@ -750,15 +928,15 @@ const Sim=(()=>{
 function lineup(s) {
 	s.trail = [];
 	for (const i of range(C.TRAIL)) {
-		s.trail.push([s.pos[0]-i,s.pos[1],1]);
+		s.trail.push([s.pos[0]+i,s.pos[1],-1]);
 	}
 }
 function create(mode = "mock", initial_area = 0) {
-	let s = {"tick":0,"seed":C.SEED,"world":World.generate(Provider.snapshot(mode)), "phase":"rest","age":0,"pos":C.HOME.slice(),"trail":[],"road":C.new_road(C.HOME),"target":{"uid":"","label":""}, "team":[0,1,2,3],"roster":[],"bag":[],"found":0,"gold":0,"battle":{}, "stash":[],"next_uid":0,"auto_exchange":false,"exchanged":0,"exchange_gold":0, "by_rank":[0,0,0,0,0],"levelups":0,"logs":[],"stops":0,"cleared":0,"wins":0,"bosses":0,"trips":0,"army":0, "next_army":C.ENEMY_PERIOD,"revive":0,"retry":0,"failed_power":0, "last_kind":0,"last_rank":0,"message":"","cue":"","serial":0,"audio":true,"speed":1,"pace":1,"scale":2,"area":0,"cycle":0,"pending_area":false,"closed":false};
+	initial_area = clampi(initial_area,0,C.AREAS.length-1);
+	let s = {"tick":0,"seed":C.SEED,"world":World.generate(Provider.snapshot(mode,initial_area)), "phase":"rest","age":0,"pos":C.HOME.slice(),"trail":[],"road":C.new_road(C.HOME),"target":{"uid":"","label":""}, "team":[0,1,2,3],"roster":[],"bag":[],"found":0,"gold":0,"battle":{}, "stash":[],"next_uid":0,"auto_exchange":false,"exchanged":0,"exchange_gold":0, "by_rank":[0,0,0,0,0],"levelups":0,"logs":[],"stops":0,"cleared":0,"wins":0,"bosses":0,"trips":0,"army":0, "next_army":C.ENEMY_PERIOD,"revive":0,"retry":0,"failed_power":0, "last_kind":0,"last_rank":0,"message":"","cue":"","serial":0,"audio":true,"speed":1,"pace":1,"scale":2,"area":initial_area,"cycle":0,"pending_area":false,"closed":false};
 	for (const i of range(4)) {
 		s.roster.push(C.member(i,1));
 	}
-	s.area = clampi(initial_area,0,C.AREAS.length-1);
 	lineup(s);
 	announce_area(s);
 	C.log_event(s,"start","勇者と仲間たちが集まった","shield");
@@ -781,6 +959,13 @@ function next_area(s) {
 	s.retry = 0;
 	s.army = 0;
 	s.next_army = s.tick+C.ENEMY_PERIOD;
+	if (s.world.map >= 0) {
+		let mode = "mock";
+		if (s.world.status == "empty") {
+			mode = "bare";
+		}
+		s.world = World.generate(Provider.snapshot(mode,s.area));
+	}
 	for (const t of s.world.sites) {
 		t.visits = 0;
 		t.until = 0;
@@ -803,8 +988,8 @@ function ratio(s) {
 	return int(100.0*total/full);
 }
 const REASONS = {"boss":"戦力とHPが整い","first":"初めの調査で","new":"未探索を優先し", "risk":"戦力を頼りに危険地","safe":"危険度を抑えて","near":"近さを優先し", "visits":"訪問の少なさで","random":"抽選の後押しで","ready":"再探索の待ち時間を考慮し", "other":"続けて同じ場所を避け","tie":"同点の候補から","only":"唯一の候補"};
-function evaluate_site(s,t,power,hp) {
-	let factors = {"near":-int(C.distance(s.pos,t.pos)/2.0),"random":C.roll(s,140), "visits":-mini(12,t.visits)*45,"risk":t.risk*clampi((power-65)*2-(100-hp),-190,90), "ready":0,"other":0,"new":0,"first":0};
+function evaluate_site(s,t,power,hp,tree) {
+	let factors = {"near":-int(Roads.length(tree,t.pos)/2.0),"random":C.roll(s,140), "visits":-mini(12,t.visits)*45,"risk":t.risk*clampi((power-65)*2-(100-hp),-190,90), "ready":0,"other":0,"new":0,"first":0};
 	if (s.tick < t.until) {
 		factors.ready = -500;
 	}
@@ -845,16 +1030,17 @@ function decision_reason(best,second) {
 	return code;
 }
 function scout_remaining(s) {
-	let left = mini(C.SCOUT_SITES,s.world.sites.length);
+	let available = 0;
+	let visited = 0;
 	for (const t of s.world.sites) {
-		if (t.visits > 0) {
-			left -= 1;
-			if (left == 0) {
-				break;
+		if (! World.is_shop(s.world,t)) {
+			available += 1;
+			if (t.visits > 0) {
+				visited += 1;
 			}
 		}
 	}
-	return left;
+	return maxi(0,mini(C.SCOUT_SITES,available)-visited);
 }
 function choose(s) {
 	let power = C.strength(s);
@@ -863,10 +1049,24 @@ function choose(s) {
 	let code = "boss";
 	let regroup = power <= s.failed_power && s.tick < s.retry+C.RETRY_SAME_POWER;
 	if (s.revive != 0 || s.tick < s.retry || hp < C.BOSS_HP_MIN || power < C.CHALLENGE || regroup || scout_remaining(s) > 0) {
+		if (s.stops == 1 && s.trips%2 == 0) {
+			let shops = World.shops(s.world);
+			let shop = shops[int(s.trips/2.0)%shops.length];
+			s.target = copyOf(shop);
+			C.log_event(s,"visit",Roads.layout(s.world).town[0]+"の"+World.facility(shop)+"へ","coin");
+			World.plan(s,s.target.pos);
+			s.road.quiet = false;
+			enter(s,"walk");
+			return;
+		}
+		let tree = Roads.routes(Roads.layout(s.world),s.pos);
 		let best = null;
 		let second = null;
 		for (const t of s.world.sites) {
-			let candidate = evaluate_site(s,t,power,hp);
+			let candidate = evaluate_site(s,t,power,hp,tree);
+			if (World.is_shop(s.world,t)) {
+				continue;
+			}
 			if (best == null || candidate.score > best.score) {
 				second = best;
 				best = candidate;
@@ -875,8 +1075,14 @@ function choose(s) {
 				second = candidate;
 			}
 		}
-		chosen = best.site;
-		code = decision_reason(best,second);
+		if (best == null) {
+			chosen = World.shops(s.world)[0];
+			code = "only";
+		}
+		else {
+			chosen = best.site;
+			code = decision_reason(best,second);
+		}
 	}
 	s.target = copyOf(chosen);
 	if (code == "boss") {
@@ -887,11 +1093,25 @@ function choose(s) {
 	s.road.quiet = false;
 	enter(s,"walk");
 }
-function go_home(s, code) {
+function go_home(s, code, resume = "") {
 	let reasons = {"low":"HPが減ったため帰還","full":"探索予定を終えて帰還","loss":"全滅。仲間を連れて撤退","win":C.region(s).fort+"から凱旋"};
 	C.log_event(s,code,reasons[code],"camp");
-	World.plan(s,C.HOME);
-	s.road.quiet = code == "low" || code == "loss";
+	if (resume == "walk") {
+		let anchor = s.road.origin.slice();
+		let map = Roads.layout(s.world);
+		if (s.road.via.length > 0 && C.distance(map.points[Roads.nearest(map.points,anchor)],anchor) > 0) {
+			anchor = s.road.via[0];
+		}
+		C.reset_path(s);
+		s.road.via = Roads.path(map,anchor,C.HOME);
+		if (C.distance(anchor,C.HOME) > 0 && C.distance(anchor,s.pos) > 0) {
+			s.road.via.unshift(anchor);
+		}
+	}
+	else if (resume != "return") {
+		World.plan(s,C.HOME);
+	}
+	s.road.quiet = code != "full";
 	enter(s,"return");
 }
 function leg_distance(s) {
@@ -963,6 +1183,11 @@ function encounter(s,risk) {
 		Battle.begin(s,false,road.site);
 	}
 }
+function road_check(s,dest) {
+	let prev = int((s.road.elapsed-1)*C.walk_speed(s)/float(C.HZ));
+	let crossed = int(leg_distance(s)/float(C.ROAD_INTERVAL)) > int(prev/float(C.ROAD_INTERVAL));
+	return crossed && C.distance(s.pos,dest) >= C.ROAD_CLEARANCE && C.distance(s.pos,C.HOME) >= C.ROAD_CLEARANCE && ! Roads.in_town(s.world,s.pos);
+}
 function travel(s,dest) {
 	let before = s.road.steps;
 	if (move(s,dest)) {
@@ -971,9 +1196,13 @@ function travel(s,dest) {
 	if (before == s.road.steps || s.road.quiet) {
 		return false;
 	}
-	if (leg_distance(s)%C.ROAD_INTERVAL == 0 && C.distance(s.pos,dest) >= C.ROAD_CLEARANCE) {
+	if (road_check(s,dest)) {
 		let risk = World.risk_at(s.world.fort.pos,s.pos);
-		if (C.roll(s,100) >= 100-C.ROAD_CHANCE-risk*C.ROAD_RISK_BONUS) {
+		let chance = C.ROAD_CHANCE+risk*C.ROAD_RISK_BONUS;
+		if (Roads.inside(Roads.layout(s.world).danger,s.pos)) {
+			chance += 8;
+		}
+		if (C.roll(s,100) >= 100-chance) {
 			encounter(s,risk);
 		}
 	}
@@ -992,6 +1221,60 @@ function end_encounter(s) {
 		C.log_event(s,"resume","拠点への帰還を再開","camp");
 	}
 }
+function visit(s) {
+	s.stops += 1;
+	for (const t of s.world.sites) {
+		if (t.uid == s.target.uid) {
+			t.visits += 1;
+			t.until = s.tick+C.COOLDOWN;
+			break;
+		}
+	}
+}
+function enter_town(s) {
+	visit(s);
+	enter(s,"town");
+	let shop = World.facility(s.target);
+	C.log_event(s,"town",shop+"「"+s.target.label+"」に到着","coin");
+	let icon = "heart";
+	C.sound(s,"home");
+	if (shop == "武器屋" && s.gold >= C.SWORD_PRICE) {
+		s.gold -= C.SWORD_PRICE;
+		let weapon = C.loot(s,s.target,false,true);
+		s.message = C.gear_name(weapon)+"を購入　−"+str(C.SWORD_PRICE)+" G";
+		icon = "blade";
+		C.sound(s,"chest");
+	}
+	else if (shop == "酒場" && s.roster.length < C.NAMES.length) {
+		let slot = s.roster.length;
+		s.roster.push(C.member(slot,s.roster[0].level));
+		s.message = C.NAMES[slot]+" が仲間に！";
+		C.sound(s,"join");
+	}
+	else {
+		let herb = shop == "道具屋" && s.gold >= C.HERB_PRICE && ratio(s) < 100;
+		let amount = 12;
+		if (herb) {
+			s.gold -= C.HERB_PRICE;
+			amount = 36;
+		}
+		let gain = 0;
+		for (const slot of s.team) {
+			let h = s.roster[slot];
+			let added = mini(amount,C.cap(h)-h.hp);
+			h.hp += added;
+			gain += added;
+		}
+		s.message = "ひと休み　HP ＋"+str(gain);
+		if (gain == 0) {
+			s.message = "ひと休み　全員元気！";
+		}
+		else if (herb) {
+			s.message = "薬草 −"+str(C.HERB_PRICE)+" G　HP ＋"+str(gain);
+		}
+	}
+	C.log_event(s,"service",s.message,icon);
+}
 function finish(s, event) {
 	let site = s.target;
 	if (s.road.resume != "") {
@@ -999,15 +1282,8 @@ function finish(s, event) {
 		s.road.completed += 1;
 	}
 	else {
-		s.stops += 1;
+		visit(s);
 		s.cleared += 1;
-		for (const t of s.world.sites) {
-			if (t.uid == site.uid) {
-				t.visits += 1;
-				t.until = s.tick + C.COOLDOWN;
-				break;
-			}
-		}
 	}
 	let boss = site.uid == "boss";
 	if (event == "recruit") {
@@ -1079,12 +1355,17 @@ function tick(s) {
 		s.next_army = s.tick + C.ENEMY_PERIOD;
 	}
 	if (s.phase == "rest") {
+		let duration = C.scaled(s,C.REST);
+		let left = maxi(1,roundi(duration*0.8)-s.age+1);
 		for (const h of s.roster) {
-			h.hp = mini(C.cap(h),h.hp + ceili(C.cap(h)/float(C.scaled(s,C.REST))));
+			h.hp += roundi((C.cap(h)-h.hp)/float(left));
 		}
-		if (s.age >= C.scaled(s,C.REST)) {
+		if (s.age >= duration) {
 			s.stops = 0;
 			s.road.count = 0;
+			if (s.trips > 0) {
+				C.log_event(s,"depart","全員のHPが全快。拠点を出発！","wing");
+			}
 			if (s.pending_area) {
 				next_area(s);
 			}
@@ -1096,8 +1377,18 @@ function tick(s) {
 	}
 	else if (s.phase == "walk") {
 		if (travel(s,s.target.pos)) {
-			enter(s,"search");
-			C.log_event(s,"search","「"+s.target.label+"」を探索中","book");
+			if (World.is_shop(s.world,s.target)) {
+				enter_town(s);
+			}
+			else {
+				enter(s,"search");
+				C.log_event(s,"search","「"+s.target.label+"」を探索中","book");
+			}
+		}
+	}
+	else if (s.phase == "town") {
+		if (s.age >= C.scaled(s,C.TOWN_TIME)) {
+			after_stop(s);
 		}
 	}
 	else if (s.phase == "search") {
@@ -1111,7 +1402,8 @@ function tick(s) {
 			finish(s,"victory");
 		}
 		else if (outcome == -1) {
-			if (s.road.resume != "") {
+			let resume = s.road.resume;
+			if (resume != "") {
 				C.log_event(s,"road_loss","道中の魔物に敗れた…","swords");
 				s.road.resume = "";
 				s.road.site = {};
@@ -1120,12 +1412,11 @@ function tick(s) {
 				s.retry = s.tick + C.RETRY;
 				s.failed_power = C.strength_full(s);
 			}
-			go_home(s,"loss");
+			go_home(s,"loss",resume);
 		}
 	}
 	else if (s.phase == "return") {
 		if (travel(s,C.HOME)) {
-			lineup(s);
 			s.trips += 1;
 			C.sound(s,"home");
 			C.log_event(s,"rest","拠点に到着。焚き火で回復","camp");
@@ -1140,19 +1431,24 @@ function tick(s) {
 			if (s.road.resume != "") {
 				end_encounter(s);
 			}
-			else if (s.target.uid == "boss") {
-				go_home(s,"win");
-			}
-			else if (ratio(s) < C.LOW_HP) {
-				go_home(s,"low");
-			}
-			else if (s.stops >= C.MAX_STOPS) {
-				go_home(s,"full");
-			}
 			else {
-				enter(s,"choose");
+				after_stop(s);
 			}
 		}
+	}
+}
+function after_stop(s) {
+	if (s.target.uid == "boss") {
+		go_home(s,"win");
+	}
+	else if (ratio(s) < C.LOW_HP) {
+		go_home(s,"low");
+	}
+	else if (s.stops >= C.MAX_STOPS) {
+		go_home(s,"full");
+	}
+	else {
+		enter(s,"choose");
 	}
 }
 function advance(s, ticks) {
@@ -1260,10 +1556,10 @@ function swap(s, index, slot) {
 	C.log_event(s,"swap",C.NAMES[slot]+" が前線に合流","shield");
 	return true;
 }
-return {lineup,create,announce_area,next_area,enter,ratio,REASONS,evaluate_site,decision_reason,scout_remaining,choose,go_home,leg_distance,move,encounter,travel,end_encounter,finish,explore,tick,advance,totals,offline,toggle_lock,take_item,equip,swap};})();
+return {lineup,create,announce_area,next_area,enter,ratio,REASONS,evaluate_site,decision_reason,scout_remaining,choose,go_home,leg_distance,move,encounter,road_check,travel,end_encounter,visit,enter_town,finish,explore,tick,after_stop,advance,totals,offline,toggle_lock,take_item,equip,swap};})();
 const Schema=(()=>{
-const VERSION = 2;
-const PHASES = ["rest","choose","walk","search","battle","chest","recruit","victory","return"];
+const VERSION = 3;
+const PHASES = ["rest","choose","walk","search","battle","chest","recruit","victory","return","town"];
 function pack(s, stamp) {
 	return {"schema":VERSION,"stamp":stamp,"state":s};
 }
@@ -1343,7 +1639,7 @@ function road_valid(s) {
 	return r.quiet && r.count > 0 && site_valid(r.site) && r.site.uid == "road" && C.distance(r.site.pos,s.pos) == 0;
 }
 function readable(data) {
-	if (! numbers(data,["schema","stamp"]) || ! has(data,"state") || ! has([1,VERSION],data.schema)) {
+	if (! numbers(data,["schema","stamp"]) || ! has(data,"state") || ! has([1,2,VERSION],data.schema)) {
 		return false;
 	}
 	let s = data.state;
@@ -1401,6 +1697,23 @@ function readable(data) {
 	}
 	if (! area_valid(s)) {
 		return false;
+	}
+	if (data.schema == VERSION) {
+		if (! fields(s.world,["map","cross"]) || ! (is_int(s.world.map) && is_int(s.world.cross))) {
+			return false;
+		}
+		if (s.world.map < -1 || s.world.map >= Roads.MAPS.length || s.world.cross < 497 || s.world.cross > 590) {
+			return false;
+		}
+		if (s.world.map >= 0 && s.world.map != C.area_index(s)) {
+			return false;
+		}
+		if (! has(s,"road") || (s.phase == "rest" && C.distance(s.pos,C.HOME) != 0)) {
+			return false;
+		}
+		if (s.phase == "town" && C.distance(s.target.pos,s.pos) != 0) {
+			return false;
+		}
 	}
 	if (has(s,"cycle") && ! (is_int(s.cycle) && s.cycle >= 0)) {
 		return false;
@@ -1511,7 +1824,49 @@ function upgrade_trail(s) {
 	}
 	s.trail = trail;
 }
-function normalize(s,replace_fort) {
+function upgrade_map(s) {
+	let area = -1;
+	if (s.world.demo) {
+		area = s.area;
+	}
+	World.setup(s.world,area);
+	if (s.world.demo) {
+		let positions = Roads.layout(s.world).icons;
+		for (const t of s.world.sites) {
+			for (const i of range(positions.length)) {
+				if (t.uid == "mock"+str(i)) {
+					t.pos = positions[i].slice();
+					t.risk = World.risk_at(s.world.fort.pos,t.pos);
+					break;
+				}
+			}
+		}
+	}
+	if (s.phase == "rest" || (s.phase == "choose" && C.distance(s.pos,[412,448]) == 0)) {
+		s.pos = C.HOME.slice();
+		Sim.lineup(s);
+		C.reset_path(s);
+		s.road.via = [];
+	}
+	else if (s.phase == "walk" || s.phase == "return") {
+		World.retarget(s);
+		if (s.phase == "walk") {
+			World.plan(s,s.target.pos);
+		}
+		else if (s.phase == "return") {
+			World.plan(s,C.HOME);
+		}
+	}
+	else if (s.road.resume != "") {
+		if (s.road.resume == "return") {
+			World.plan(s,C.HOME);
+		}
+		else {
+			World.plan(s,s.target.pos);
+		}
+	}
+}
+function normalize(s,legacy) {
 	if (! has(s,"pace")) {
 		s.pace = 1;
 	}
@@ -1555,25 +1910,25 @@ function normalize(s,replace_fort) {
 			}
 		}
 		trim(s.world.sites,C.WORLD_MAX);
-		replace_fort = true;
+		legacy = true;
 	}
-	if (replace_fort) {
-		World.place_fort(s.world);
-		World.retarget(s);
+	if (legacy) {
+		upgrade_map(s);
 	}
 }
 function migrate(data) {
 	if (! readable(data)) {
 		return null;
 	}
-	let legacy = data.schema == 1;
-	if (legacy) {
+	let legacy = data.schema < VERSION;
+	if (data.schema == 1) {
 		migrate_v1(data);
 	}
 	normalize(data.state,legacy);
+	data.schema = VERSION;
 	return data;
 }
-return {VERSION,PHASES,pack,fields,numbers,vector,site_valid,area_valid,gear_valid,road_valid,readable,valid,migrate_v1,trim,upgrade_trail,normalize,migrate};})();
+return {VERSION,PHASES,pack,fields,numbers,vector,site_valid,area_valid,gear_valid,road_valid,readable,valid,migrate_v1,trim,upgrade_trail,upgrade_map,normalize,migrate};})();
 const UI=(()=>{
 const INK = "#101329";
 const BASE = "#19233d";
@@ -1586,7 +1941,7 @@ const DIM = "#aec3df";
 const RED = "#ff7c77";
 const TITLES = ["冒険","装備","編成","戦闘","記録"];
 const SIGNS = ["shield","bag","heart","swords","book"];
-const STATUS = {"rest":"拠点で休息中","choose":"行き先を選択中","walk":"移動中","search":"探索中","battle":"戦闘中","victory":"戦闘勝利！","chest":"宝箱を発見！","recruit":"仲間が加入！","return":"拠点へ帰還中"};
+const STATUS = {"town":"街に滞在中","rest":"拠点で休息中","choose":"行き先を選択中","walk":"移動中","search":"探索中","battle":"戦闘中","victory":"戦闘勝利！","chest":"宝箱を発見！","recruit":"仲間が加入！","return":"拠点へ帰還中"};
 function make_ui() {
 	return {"tab":0,"page":0,"selected":0,"index":1,"notice":"","expires":0,"stash":false,"report":{},"show_report":false};
 }
@@ -1628,34 +1983,218 @@ function shine(p,x,y,r) {
 function camp(p,s) {
 	let k = C.world_scale(s);
 	let t = s.tick;
+	let x = C.HOME[0];
+	let y = C.HOME[1];
+	let fire = x+29;
 	let welcome = 0.0;
 	if (s.phase == "rest" && s.trips > 0) {
 		welcome = 1.0-s.age/float(C.scaled(s,C.REST));
 	}
-	p.shadow(116,424,88*k+18,14*k+3);
-	p.tile("tent",109,437,2*(0.35+0.65*k),1);
-	p.shadow(206,443,34*k+8,8*k+2);
+	p.shadow(x-64,y-12,88*k+18,14*k+3);
+	p.tile("tent",x-64,y-6,2*(0.35+0.65*k),1);
+	p.shadow(fire,y-18,34*k+8,8*k+2);
 	let scale = (2.0+welcome*0.68)*(0.45+0.55*k);
-	p.tile("glow",206,485,(3.45+sin(t*0.35)*0.14+welcome)*k,1);
-	p.tile("fire"+str(int(t/2.0)%6),206,449,scale,1);
+	p.tile("glow",fire,y+8,(4.8+sin(t*0.35)*0.14+welcome)*k,1);
+	p.tile("fire"+str(int(t/2.0)%6),fire,y-14,scale,1);
 	for (const i of range(7)) {
 		let age = (t+7*i)%34;
-		let x = 206+roundi(sin(i+age*0.19)*(8+age*0.43));
-		let y = 405-age*2-roundi(17*welcome);
+		let u = fire+roundi(sin(i+age*0.19)*(8+age*0.43));
+		let v = y-52-age*2-roundi(12*welcome);
 		if (i%3 == 0 && age < 19) {
-			shine(p,x,y,4);
+			shine(p,u,v,4);
 		}
 		else {
-			p.box(x,y,3,4,"#ffb640");
+			p.box(u,v,3,4,"#ffb640");
 		}
 	}
-	if (welcome > 0.47) {
-		for (const i of range(3)) {
-			let age = (t+i*11)%33;
-			p.tile("heart",222+16*i,384-age*2,(1.15-age*0.018)*k,1);
+	if (s.phase == "rest") {
+		let label = "旅の拠点　出発準備";
+		if (s.trips > 0) {
+			label = "拠点で休息　HP "+str(Sim.ratio(s))+"%";
+			if (Sim.ratio(s) == 100) {
+				label = "HP全快！　出発準備";
+			}
+			for (const i of range(3)) {
+				p.tile("heart",x+6+34*i,y-55-(t+i*13)%36,0.88,1);
+			}
+		}
+		frame(p,x-99,y+15,234,47,BASE,GREEN);
+		p.txt(label,x+18,y+34,18,WHITE,1,210,0);
+		bar(p,x-84,y+49,204,5,Sim.ratio(s)/100.0,GREEN);
+	}
+	else if (s.phase == "return") {
+		tag(p,x,y+36,"旅の拠点　帰還中",GOLD,184);
+		p.tile("arrow",x,y-63+roundi(4*sin(t*0.24)),1.3,1);
+	}
+	else {
+		tag(p,x-32,y+36,"旅の拠点",WHITE,106);
+	}
+}
+function track(p,a,b,colors) {
+	let length = C.distance(a,b);
+	if (length < 1) {
+		return;
+	}
+	p.line(a,b,18,colors[0]);
+	p.line(a,b,13,colors[1]);
+	let dx = (b[0]-a[0])/float(length);
+	let dy = (b[1]-a[1])/float(length);
+	for (const i of range(0,length,3)) {
+		let r = ((i+7)*(i+27)+a[0]*17+b[1]*13)%127;
+		let side = r%21-10;
+		let x = a[0]+dx*i-dy*side;
+		let y = a[1]+dy*i+dx*side;
+		let color = colors[2+r%2];
+		if (abs(side) > 5) {
+			color = colors[1];
+		}
+		p.box(x-2,y-1,r%5+2,2+r%3,color);
+		if (r%4 == 0) {
+			p.box(x+dy*side-3,y-dx*side+1,3,2,colors[3]);
 		}
 	}
-	tag(p,123,470,"旅の拠点",WHITE,106);
+}
+function streets(p,s) {
+	let map = Roads.layout(s.world);
+	let colors = ["#d6aa6973","#edcb8be6","#ffe7b6c2","#96633986"];
+	if (s.world.map == 1) {
+		colors = ["#efbd7966","#e7b975eb","#ffda9e","#ad643d88"];
+	}
+	else if (s.world.map == 2) {
+		colors = ["#698aa678","#c5d6dfeb","#efffff","#697fa389"];
+	}
+	else if (s.world.map < 0) {
+		colors = ["#11192fc9","#e7c88cdc","#fff1bf","#a06c4988"];
+	}
+	for (const path of map.paths) {
+		if (path[0] == "trail" || path[0] == "ice") {
+			for (const i of range(2,path.length)) {
+				track(p,map.points[path[i-1]],map.points[path[i]],colors);
+			}
+		}
+	}
+	let ends = s.world.sites.slice();
+	ends.push(s.world.fort);
+	for (const shop of World.shops(s.world)) {
+		if (shop.kind == "inn") {
+			ends.push(shop);
+		}
+	}
+	for (const t of ends) {
+		track(p,map.points[Roads.nearest(map.points,t.pos)],t.pos,colors);
+	}
+}
+function file_icon(t) {
+	if (has(C.NATURAL,t.kind) || has(["music","zip","text","folder","photo"],t.kind)) {
+		return t.kind;
+	}
+	return "text";
+}
+function storefront(p,s,t) {
+	let x = t.pos[0];
+	let y = t.pos[1];
+	let name = World.facility(t);
+	let active = t.uid == s.target.uid && (s.phase == "town" || s.phase == "walk");
+	let roof = ["#502933","#a73b39","#eb6950","#ffaf62"];
+	if (name == "酒場" || name == "宿屋") {
+		roof = ["#183348","#196278","#2ca3a1","#8bf0c6"];
+	}
+	p.shadow(x,y-5,42,8);
+	if (active) {
+		p.tile("glow",x,y+24,2.6,1);
+	}
+	p.box(x-31,y-46,62,41,"#402639");
+	p.box(x-27,y-37,54,27,"#f5c57e");
+	for (const side of [-1,1]) {
+		p.box(x+side*23-2,y-36,4,29,"#8a4633");
+		p.box(x+side*17-5,y-28,10,14,"#523347");
+		p.box(x+side*17-3,y-26,6,9,"#fff19b");
+		p.box(x+side*17-7,y-15,14,3,"#a35b38");
+	}
+	p.box(x-9,y-30,18,25,"#683838");
+	p.box(x-6,y-27,12,22,"#322237");
+	p.box(x-11,y-7,22,4,"#b48566");
+	p.box(x+13,y-70,10,22,roof[0]);
+	p.box(x+10,y-72,16,6,"#f6d395");
+	for (const i of range(5)) {
+		let w = 21+i*4;
+		p.box(x-w,y-65+6*i,2*w,11,roof[0]);
+		p.box(x-w+2,y-63+6*i,2*w-4,6,roof[1]);
+		p.box(x-w+3,y-63+6*i,2*w-6,3,roof[2]);
+		for (const j of range(-w+5,w-4,11)) {
+			p.box(x+j,y-63+6*i,3,2,roof[3]);
+		}
+	}
+	p.box(x-23,y-55,46,20,INK);
+	p.txt(name,x,y-46,14,WHITE,1,41,0);
+	let color = WHITE;
+	if (active) {
+		color = GOLD;
+		shine(p,x-25,y-70,6);
+		shine(p,x+30,y-54,4);
+	}
+	if (t.kind != "inn") {
+		let label_y = y+13;
+		if (s.world.map >= 0) {
+			label_y = y-89;
+		}
+		p.tile(file_icon(t),x-33,label_y+11,0.85,1);
+		p.txt(t.label,x+10,label_y,15,color,1,65,3);
+	}
+	else {
+		p.txt(t.label,x,y+13,16,color,1,90,3);
+	}
+}
+function town(p,s) {
+	let rect = Roads.layout(s.world).town;
+	let x = rect[1];
+	let y = rect[2];
+	let w = rect[3]-x;
+	let h = rect[4]-y;
+	p.box(x,y+5,w,h-10,"#48322956");
+	p.box(x+5,y,w-10,h,"#ffdb8041");
+	for (const i of range(21)) {
+		p.box(x+9+(i*43)%(w-34),y+26+(i*73)%(h-33),14,4,"#ffe6b94b");
+	}
+	for (const side of [x,rect[3]]) {
+		p.box(side-2,y+8,4,h-16,"#5a3528");
+		p.box(side-1,y+8,2,h-16,"#f2c470");
+		for (const i of range(y+5,y+h,25)) {
+			p.box(side-4,i-8,8,13,"#66352e");
+			p.box(side-3,i-7,6,5,"#ffe098");
+		}
+	}
+	for (const side of [x+5,rect[3]-54]) {
+		p.box(side,y+h-4,49,5,"#754032");
+		p.box(side,y+h-4,49,2,"#ffd987");
+	}
+	let center = x+int(w/2.0);
+	frame(p,center-85,y-12,170,36,"#38253a","#ffce75");
+	p.txt(rect[0],center,y+6,17,GOLD,1,152,0);
+	for (const shop of World.shops(s.world)) {
+		storefront(p,s,shop);
+	}
+}
+function town_result(p,s) {
+	let rect = Roads.layout(s.world).town;
+	let x = int((rect[1]+rect[3])/2.0);
+	let y = rect[4]+46;
+	if (rect[4] > 390) {
+		x = rect[1]-149;
+		y = rect[2]+42;
+	}
+	frame(p,x-142,y-34,284,68,BASE,GOLD);
+	p.txt(World.facility(s.target)+"　"+s.target.label,x,y-15,16,DIM,1,252,0);
+	let icon = "heart";
+	if (s.logs.length > 0 && s.logs[0][1] == "service") {
+		icon = s.logs[0][3];
+	}
+	if (World.facility(s.target) == "酒場" && s.message == C.NAMES[s.roster.length-1]+" が仲間に！") {
+		icon = "job"+str(s.roster.length-1)+"_0";
+	}
+	p.tile(icon,x-114,y+15,1.1,1);
+	p.txt(s.message,x+12,y+10,20,GOLD,1,219,0);
+	bar(p,x-116,y+23,232,3,s.age/float(C.scaled(s,C.TOWN_TIME)),GREEN);
 }
 function label_clear(s,x,y) {
 	if (s.phase == "walk" || s.phase == "return" || s.phase == "battle") {
@@ -1723,11 +2262,15 @@ function landscape(p,s) {
 	let fort = s.world.fort.pos;
 	let area = C.region(s);
 	p.wall(s);
-	weather(p,area,tm);
+	if (s.world.map >= 0) {
+		weather(p,area,tm);
+	}
+	streets(p,s);
 	if (s.phase == "walk" || s.phase == "return") {
 		route(p,s);
 	}
 	camp(p,s);
+	town(p,s);
 	p.shadow(fort[0],fort[1]+6,88*(0.35+0.65*k),15*(0.35+0.65*k));
 	p.tile(area.castle,fort[0],fort[1]+12,2*(0.35+0.65*k),1);
 	let title = area.fort;
@@ -1749,6 +2292,9 @@ function landscape(p,s) {
 		tag(p,fort[0],fort[1]+33,title,area.color,122);
 	}
 	for (const t of s.world.sites) {
+		if (World.is_shop(s.world,t)) {
+			continue;
+		}
 		let x = t.pos[0];
 		let y = t.pos[1];
 		let active = t.uid == s.target.uid && (s.phase == "walk" || s.phase == "search" || s.road.resume == "walk");
@@ -1765,7 +2311,7 @@ function landscape(p,s) {
 			}
 		}
 		p.shadow(x,y-1,28,6);
-		p.tile(t.kind,x,y,2,1);
+		p.tile(file_icon(t),x,y,1.65,1);
 		if (label_clear(s,x,y) && ! (s.phase == "battle" && C.distance(s.pos,t.pos) < 95)) {
 			p.txt(t.label,x,y+15,18,WHITE,1,132,4);
 		}
@@ -1789,8 +2335,9 @@ function route(p,s) {
 		while (offset < d) {
 			let x = roundi(start[0]+(point[0]-start[0])*float(offset)/d);
 			let y = roundi(start[1]+(point[1]-start[1])*float(offset)/d);
-			p.box(x-3,y-3,6,6,"#694427bd");
-			p.box(x-2,y-2,4,4,"#fff6aa");
+			p.box(x-4,y-4,8,8,"#59392cce");
+			p.box(x-3,y-3,6,6,GOLD);
+			p.box(x-2,y-2,4,4,WHITE);
 			offset += 21;
 		}
 		offset -= d;
@@ -2101,7 +2648,10 @@ function draw_scene(p,s) {
 	}
 	party(p,s);
 	let k = C.world_scale(s);
-	if (s.phase == "search") {
+	if (s.phase == "town") {
+		town_result(p,s);
+	}
+	else if (s.phase == "search") {
 		let top = y-roundi(108*k)-24;
 		if (y < 218) {
 			top = y+roundi(62*k)+24;
@@ -2184,8 +2734,29 @@ function header(p,s,w) {
 }
 function status(s) {
 	let label = STATUS[s.phase];
+	if (s.phase == "town") {
+		return Roads.layout(s.world).town[0]+"　"+World.facility(s.target);
+	}
+	if (s.phase == "walk" && World.is_shop(s.world,s.target)) {
+		return World.facility(s.target)+"へ　"+s.target.label;
+	}
+	if (s.phase == "rest") {
+		return label+"　HP "+str(Sim.ratio(s))+"%";
+	}
+	if (s.phase == "return") {
+		let remaining = 0;
+		let point = s.pos;
+		for (const via of s.road.via) {
+			remaining += C.distance(point,via);
+			point = via;
+		}
+		return label+"　あと"+str(remaining+C.distance(point,C.HOME))+"歩";
+	}
 	if (s.road.resume != "") {
 		label = "道中・"+label;
+	}
+	if (s.phase == "walk" && Roads.inside(Roads.layout(s.world).danger,s.pos)) {
+		label = "危険地を移動中";
 	}
 	if (s.phase == "walk" || s.phase == "search") {
 		label += "　"+s.target.label;
@@ -2491,18 +3062,27 @@ function adventure_report(p,r,w,h) {
 		p.txt(str(r.by_rank[i]),a,y+289,20,WHITE,1,96,0);
 	}
 	p.tile("coin",x+55,y+358,2,1);
-	p.txt("獲得 "+str(r.gold)+" G　うち換金 "+str(r.exchanged)+" 個 / "+str(r.exchange_gold)+" G",x+94,y+340,20,GOLD,0,462,0);
+	p.txt("収支 "+str(r.gold)+" G　うち換金 "+str(r.exchanged)+" 個 / "+str(r.exchange_gold)+" G",x+94,y+340,20,GOLD,0,462,0);
 	btn(p,"冒険に戻る",x+176,y+371,248,54,"close_report",0,true);
 }
 function draw(p,s,ui,mobile) {
 	let w = 1280;
 	let h = 720;
 	let y = 502;
+	let shift = 0;
+	if (! s.closed) {
+		shift = maxi(0,s.pos[1]-439);
+		let last = 3*roundi(C.GAP*(0.35+0.65*C.world_scale(s)));
+		shift = maxi(shift,s.trail[last][1]-484);
+	}
 	if (mobile) {
 		w = 680;
 		h = 1100;
 		y = 594;
-		p.offset(-clampi(s.pos[0]-340,0,600),52);
+		p.offset(-clampi(s.pos[0]-340,0,600),52-shift);
+	}
+	else {
+		p.offset(0,-shift);
 	}
 	draw_scene(p,s);
 	p.offset(0,0);
@@ -2667,7 +3247,7 @@ function click(s,ui,action,value) {
 }
 }
 }
-return {INK,BASE,CARD,EDGE,WHITE,GOLD,GREEN,DIM,RED,TITLES,SIGNS,STATUS,make_ui,pad,clock_text,frame,bar,tag,shine,camp,label_clear,weather,landscape,route,level_age,party,impact,technique,skirmish,treasure,reward_position,level_banner,draw_scene,header,status,tabs,portrait,health,logs,btn,pages,stats,lock_button,equipment,roster,skill_hint,area_info,fight_detail,adventure_report,draw,click};})();
+return {INK,BASE,CARD,EDGE,WHITE,GOLD,GREEN,DIM,RED,TITLES,SIGNS,STATUS,make_ui,pad,clock_text,frame,bar,tag,shine,camp,track,streets,file_icon,storefront,town,town_result,label_clear,weather,landscape,route,level_age,party,impact,technique,skirmish,treasure,reward_position,level_banner,draw_scene,header,status,tabs,portrait,health,logs,btn,pages,stats,lock_button,equipment,roster,skill_hint,area_info,fight_detail,adventure_report,draw,click};})();
 const musicSeconds=40.0;
 const tiles={"job0_0": [0, 0, 30, 30],
 "job0_1": [100, 0, 30, 30],
@@ -2794,7 +3374,8 @@ const ui=UI.make_ui(), events=[], textures={}, clips={};
 const params=new URLSearchParams(location.search);
 const manual=params.has('capture');
 const preview=params.has('preview');
-const mode=params.has('empty')?'empty':'mock';
+const wallpaper=params.has('wallpaper') || (params.has('empty')&&!params.has('map'));
+const mode=params.has('empty')?(wallpaper?'empty':'bare'):(wallpaper?'wallpaper':'mock');
 const key='desktop-questers-v1-'+mode;
 let storageNotice=false, loadFailed=false;
 let game, mobile, last=0, accum=0, savedAt=0, sound, noticeTimer;
@@ -2868,6 +3449,12 @@ function loadGame(){
   // 比較用リンク: ?scale=0..2 (1/2,1/3,1/4) / ?pace=0..3 (横断30秒,1分,3分,5分)
   if(params.has('scale'))fresh.scale=Math.min(2,Math.max(0,parseInt(params.get('scale'))||0));
   if(params.has('pace'))fresh.pace=Math.min(3,Math.max(0,parseInt(params.get('pace'))||0));
+  // 保存なしの見どころ再生。通常の刻みで初期状態から進める。
+  if(preview && mode==='mock' && !fresh.area && fresh.pace===1){
+    const scenes={home:2160,town:1240,bridge:4150,shop:7150};
+    const scene=params.get('scene');
+    if(Object.hasOwn(scenes,scene))Sim.advance(fresh,scenes[scene]);
+  }
   return fresh;
 }
 let music,master;
@@ -2914,16 +3501,36 @@ const painter={
   tall(){return canvas.height>1100},
   overview(s,y){
     this.box(0,y,680,260,'#101329');
-    ctx.save();ctx.translate(20,y+12);ctx.scale(.5,.5);
-    const wp=textures['pass'+C.area_index(s)];ctx.drawImage(wp,0,0,wp.width,wp.height*236/360,0,0,1280,472);
-    this.tile('tent',126,422,2,1);
-    this.tile(C.region(s).castle,...s.world.fort.pos,2,1);
-    for(const t of s.world.sites)this.tile(t.kind,...t.pos,1.6,1);
-    this.tile('job0_0',...s.pos,3.4,1);
-    this.tile('arrow',s.pos[0],s.pos[1]-84,2,1);
+    ctx.save();ctx.translate(20,y+8);ctx.beginPath();ctx.rect(0,0,640,242);ctx.clip();ctx.scale(.5,.4);
+    this.wall(s);
+    UI.streets(this,s);
+    this.tile('tent',C.HOME[0]-64,C.HOME[1]-6,1.6,1);
+    this.tile('fire0',C.HOME[0]+29,C.HOME[1]-14,1.5,1);
+    this.tile(C.region(s).castle,...s.world.fort.pos,1.6,1);
+    for(const t of s.world.sites)if(!World.is_shop(s.world,t))this.tile(UI.file_icon(t),...t.pos,1.4,1);
+    UI.town(this,s);
+    this.tile('job0_0',...s.pos,2.8,1);
+    this.tile('arrow',s.pos[0],s.pos[1]-72,2,1);
     ctx.restore();
   },
-  wall(s){ctx.drawImage(textures['pass'+C.area_index(s)],0,0,1280,720)},
+  wall(s){
+    if(s.world.map>=0){ctx.drawImage(textures['pass'+s.world.map],0,0,1280,720);return}
+    const photo=textures.wallpaper;
+    if(photo){
+      const k=Math.max(1280/photo.width,720/photo.height);
+      const w=photo.width*k,h=photo.height*k;
+      ctx.drawImage(photo,(1280-w)/2,(720-h)/2,w,h);
+      this.box(0,0,1280,720,'#10193248');
+    }else{
+      const sky=ctx.createLinearGradient(0,0,1280,720);
+      sky.addColorStop(0,'#26345a');sky.addColorStop(.6,'#216674');sky.addColorStop(1,'#312451');
+      ctx.fillStyle=sky;ctx.fillRect(0,0,1280,720);
+    }
+  },
+  line(a,b,width,color){
+    ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);
+    ctx.lineWidth=width;ctx.lineCap='round';ctx.strokeStyle=color;ctx.stroke();
+  },
   offset(x,y){ctx.setTransform(1,0,0,1,Math.round(x),Math.round(y))},
   box(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))},
   shadow(x,y,w,h){ctx.fillStyle='#151b3f61';ctx.beginPath();ctx.ellipse(x,y,w,h,0,0,Math.PI*2);ctx.fill()},
@@ -2996,7 +3603,21 @@ async function main(){
   for(const k of [...C.AREAS.map((_,i)=>'pass'+i),'sprites']){
     const img=textures[k]=new Image();img.src=assets[k];await img.decode();
   }
-  game=loadGame();resize();window.addEventListener('resize',resize);
+  game=loadGame();
+  if(wallpaper){
+    const picker=document.querySelector('#wall');
+    picker.hidden=false;
+    picker.querySelector('input').onchange=async e=>{
+      const file=e.target.files[0];
+      if(!file)return;
+      try{
+        const img=await createImageBitmap(file);
+        textures.wallpaper?.close();textures.wallpaper=img;render();
+      }catch{warn('この画像は表示できません')}
+      e.target.value='';
+    };
+  }
+  resize();window.addEventListener('resize',resize);
   if(manual){
     window.capture=(tick,tab,closed=false)=>{
       if(game.tick>tick)game=loadGame();
