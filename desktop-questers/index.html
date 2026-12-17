@@ -26,7 +26,8 @@ function* range(a,b,step=1){
 }
 const C=(()=>{
 const HZ = 20;
-const WALK_SPEED = 16;
+const PACE_CROSS = [30,60,180,300];
+const PACE_LABEL = ["横断30秒","横断1分","横断3分","横断5分"];
 const GAP = 54;
 const TRAIL = GAP*3+1;
 const STRIDE = 20;
@@ -34,7 +35,6 @@ const ROAD_INTERVAL = 112;
 const ROAD_CLEARANCE = 90;
 const ROAD_CHANCE = 10;
 const ROAD_RISK_BONUS = 3;
-const ROAD_LIMIT = 2;
 const HOME = [412,448];
 const REST = 70;
 const SEARCH = 32;
@@ -102,6 +102,21 @@ const SPRITES = ["slime","bat","lord"];
 const SITES = [ ["資料","folder",80,154],["風景.png","photo",238,154], ["メモ.txt","text",80,286],["音楽","folder",238,286], ["旅の記録","folder",652,398],["星空.wav","music",432,252], ["保存庫.zip","zip",834,152],["写真","folder",834,282], ["地図.png","photo",910,420],["宝物","folder",1180,152], ["古文書.txt","text",1180,282],["遺跡.zip","zip",1180,420] ];
 const WILD = ["水晶の丘","花の野原","石の洞窟"];
 const NATURAL = ["crystal","flower","rock"];
+function pace_index(s) {
+	if (has(s,"pace") && s.pace >= 0 && s.pace < PACE_CROSS.length) {
+		return s.pace;
+	}
+	return 1;
+}
+function walk_speed(s) {
+	return 1280.0/float(PACE_CROSS[pace_index(s)]);
+}
+function pace_scale(s) {
+	return PACE_CROSS[pace_index(s)]/60.0;
+}
+function scaled(s, ticks) {
+	return maxi(1,roundi(ticks*pace_scale(s)));
+}
 function roll(s, n) {
 	s.seed = int(s.seed * 48271) % 2147483647;
 	return int(s.seed) % int(n);
@@ -281,7 +296,7 @@ function strength_full(s) {
 	}
 	return result;
 }
-return {HZ,WALK_SPEED,GAP,TRAIL,STRIDE,ROAD_INTERVAL,ROAD_CLEARANCE,ROAD_CHANCE,ROAD_RISK_BONUS,ROAD_LIMIT,HOME,REST,SEARCH,SHOW,MAX_STOPS,LOW_HP,LOG_MAX,BAG_MAX,LEVEL_MAX,XP_CURVE_START,XP_CURVE_GAIN,RESERVE_INTERVAL,EXCHANGE_GOLD,RECRUIT_CHANCE,DEMO_FIRST,DEMO_EVENTS,ENEMY_PERIOD,RESPAWN,CHALLENGE,BOSS_HP_MIN,ARMY_LIMIT,CHEST_CHANCE,RISK_PENALTY,FOE_HP,FOE_HP_GAIN,FOE_ATTACK,FOE_ATTACK_GAIN,BOSS_HP,BOSS_HP_GAIN,BOSS_ATTACK,BOSS_ATTACK_GAIN,OPENING,FOE_OPENING,FOE_INTERVAL,VARIANCE,DRAIN,EVENT_MAX,REWARD_GOLD,RANK_GOLD,ZONE_GOLD,DAY,SAVE_PERIOD,RETRY,OFFLINE,WORLD_MAX,WORLD_MIN,DANGER,COOLDOWN,SEED,NAMES,JOBS,LIFE,ATK,INTERVAL,DEF,HEAL_AT,HEAL,RANK,COLOR,LIMITS,GEAR,ICONS,MONSTERS,SPRITES,SITES,WILD,NATURAL,roll,distance,new_road,reset_path,power,cap,defense,strength,log_event,sound,empty_gear,member,required_xp,grow,rank_for,loot,stash_item,exchange_index,gear_score,store_drop,strength_full};})();
+return {HZ,PACE_CROSS,PACE_LABEL,GAP,TRAIL,STRIDE,ROAD_INTERVAL,ROAD_CLEARANCE,ROAD_CHANCE,ROAD_RISK_BONUS,HOME,REST,SEARCH,SHOW,MAX_STOPS,LOW_HP,LOG_MAX,BAG_MAX,LEVEL_MAX,XP_CURVE_START,XP_CURVE_GAIN,RESERVE_INTERVAL,EXCHANGE_GOLD,RECRUIT_CHANCE,DEMO_FIRST,DEMO_EVENTS,ENEMY_PERIOD,RESPAWN,CHALLENGE,BOSS_HP_MIN,ARMY_LIMIT,CHEST_CHANCE,RISK_PENALTY,FOE_HP,FOE_HP_GAIN,FOE_ATTACK,FOE_ATTACK_GAIN,BOSS_HP,BOSS_HP_GAIN,BOSS_ATTACK,BOSS_ATTACK_GAIN,OPENING,FOE_OPENING,FOE_INTERVAL,VARIANCE,DRAIN,EVENT_MAX,REWARD_GOLD,RANK_GOLD,ZONE_GOLD,DAY,SAVE_PERIOD,RETRY,OFFLINE,WORLD_MAX,WORLD_MIN,DANGER,COOLDOWN,SEED,NAMES,JOBS,LIFE,ATK,INTERVAL,DEF,HEAL_AT,HEAL,RANK,COLOR,LIMITS,GEAR,ICONS,MONSTERS,SPRITES,SITES,WILD,NATURAL,pace_index,walk_speed,pace_scale,scaled,roll,distance,new_road,reset_path,power,cap,defense,strength,log_event,sound,empty_gear,member,required_xp,grow,rank_for,loot,stash_item,exchange_index,gear_score,store_drop,strength_full};})();
 const Provider=(()=>{
 function snapshot(mode) {
 	let icons = [];
@@ -515,7 +530,7 @@ function step(s) {
 	for (const i of range(s.team.length)) {
 		let h = s.roster[s.team[i]];
 		if (h.hp > 0 && b.next[i] <= s.age) {
-			b.next[i] += C.INTERVAL[h.job];
+			b.next[i] += C.scaled(s,C.INTERVAL[h.job]);
 			act(s,h,weakest);
 			if (b.hp == 0) {
 				b.state = "勝利";
@@ -524,7 +539,7 @@ function step(s) {
 		}
 	}
 	if (b.foe <= s.age) {
-		b.foe += C.FOE_INTERVAL;
+		b.foe += C.scaled(s,C.FOE_INTERVAL);
 		let index = C.roll(s,alive.length+2);
 		if (index >= alive.length) {
 			index = 0;
@@ -554,7 +569,7 @@ function lineup(s) {
 	}
 }
 function create(mode = "mock") {
-	let s = {"tick":0,"seed":C.SEED,"world":World.generate(Provider.snapshot(mode)), "phase":"rest","age":0,"pos":C.HOME.slice(),"trail":[],"road":C.new_road(C.HOME),"target":{"uid":"","label":""}, "team":[0,1,2,3],"roster":[],"bag":[],"found":0,"gold":0,"battle":{}, "stash":[],"next_uid":0,"auto_exchange":false,"exchanged":0,"exchange_gold":0, "by_rank":[0,0,0,0,0],"levelups":0,"logs":[],"stops":0,"cleared":0,"wins":0,"bosses":0,"trips":0,"army":0, "next_army":C.ENEMY_PERIOD,"revive":0,"retry":0,"failed_power":0, "last_kind":0,"last_rank":0,"message":"","cue":"","serial":0,"audio":true,"speed":1,"closed":false};
+	let s = {"tick":0,"seed":C.SEED,"world":World.generate(Provider.snapshot(mode)), "phase":"rest","age":0,"pos":C.HOME.slice(),"trail":[],"road":C.new_road(C.HOME),"target":{"uid":"","label":""}, "team":[0,1,2,3],"roster":[],"bag":[],"found":0,"gold":0,"battle":{}, "stash":[],"next_uid":0,"auto_exchange":false,"exchanged":0,"exchange_gold":0, "by_rank":[0,0,0,0,0],"levelups":0,"logs":[],"stops":0,"cleared":0,"wins":0,"bosses":0,"trips":0,"army":0, "next_army":C.ENEMY_PERIOD,"revive":0,"retry":0,"failed_power":0, "last_kind":0,"last_rank":0,"message":"","cue":"","serial":0,"audio":true,"speed":1,"pace":1,"closed":false};
 	for (const i of range(4)) {
 		s.roster.push(C.member(i,1));
 	}
@@ -654,7 +669,7 @@ function go_home(s, code) {
 	enter(s,"return");
 }
 function leg_distance(s) {
-	return int(s.road.elapsed*C.WALK_SPEED/float(C.HZ));
+	return int(s.road.elapsed*C.walk_speed(s)/float(C.HZ));
 }
 function move(s, dest) {
 	let start = s.road.origin;
@@ -711,7 +726,7 @@ function travel(s,dest) {
 	if (move(s,dest)) {
 		return true;
 	}
-	if (before == s.road.steps || s.road.quiet || s.road.count >= C.ROAD_LIMIT) {
+	if (before == s.road.steps || s.road.quiet) {
 		return false;
 	}
 	if (leg_distance(s)%C.ROAD_INTERVAL == 0 && C.distance(s.pos,dest) >= C.ROAD_CLEARANCE) {
@@ -821,9 +836,9 @@ function tick(s) {
 	}
 	if (s.phase == "rest") {
 		for (const h of s.roster) {
-			h.hp = mini(C.cap(h),h.hp + ceili(C.cap(h)/float(C.REST)));
+			h.hp = mini(C.cap(h),h.hp + ceili(C.cap(h)/float(C.scaled(s,C.REST))));
 		}
-		if (s.age >= C.REST) {
+		if (s.age >= C.scaled(s,C.REST)) {
 			s.stops = 0;
 			s.road.count = 0;
 			enter(s,"choose");
@@ -839,7 +854,7 @@ function tick(s) {
 		}
 	}
 	else if (s.phase == "search") {
-		if (s.age >= C.SEARCH) {
+		if (s.age >= C.scaled(s,C.SEARCH)) {
 			explore(s);
 		}
 	}
@@ -874,7 +889,7 @@ function tick(s) {
 		if (s.age == 20) {
 			C.grow(s);
 		}
-		if (s.age >= C.SHOW) {
+		if (s.age >= C.scaled(s,C.SHOW)) {
 			if (s.road.resume != "") {
 				end_encounter(s);
 			}
@@ -1115,6 +1130,9 @@ function readable(data) {
 	if (! fields(s.target,["uid","label"]) || (! has(["rest","choose"],s.phase) && ! site_valid(s.target))) {
 		return false;
 	}
+	if (has(s,"pace") && ! (is_int(s.pace) && s.pace >= 0 && s.pace < C.PACE_CROSS.length)) {
+		return false;
+	}
 	if (has(s,"road") && ! road_valid(s)) {
 		return false;
 	}
@@ -1213,6 +1231,9 @@ function upgrade_trail(s) {
 	s.trail = trail;
 }
 function normalize(s,replace_fort) {
+	if (! has(s,"pace")) {
+		s.pace = 1;
+	}
 	if (! has(s,"road")) {
 		upgrade_trail(s);
 	}
@@ -1311,7 +1332,7 @@ function camp(p,s) {
 	let t = s.tick;
 	let welcome = 0.0;
 	if (s.phase == "rest" && s.trips > 0) {
-		welcome = 1.0-s.age/float(C.REST);
+		welcome = 1.0-s.age/float(C.scaled(s,C.REST));
 	}
 	p.shadow(116,424,88,14);
 	p.tile("tent",109,437,2,1);
@@ -1706,7 +1727,7 @@ function draw_scene(p,s) {
 			top = y+62;
 		}
 		tag(p,x,top,"探索中"+".".repeat(int(s.age/5.0)%4),GOLD,110);
-		bar(p,x-46,top+22,92,5,s.age/float(C.SEARCH),GOLD);
+		bar(p,x-46,top+22,92,5,s.age/float(C.scaled(s,C.SEARCH)),GOLD);
 		for (const i of range(3)) {
 			shine(p,x+roundi(42*cos(i*2+s.age*0.2)),y-45+roundi(32*sin(i*2+s.age*0.2)),6);
 		}
@@ -1742,17 +1763,16 @@ function header(p,s,w) {
 	p.tile("swords",49,63,2.5,1);
 	p.tile("logo",217,61,2.9,1);
 	if (w > 700) {
-		frame(p,w-454,16,286,54,BASE,EDGE);
-		p.tile("sun",w-423,61,2,1);
-		p.txt(str(1+int(s.tick/float(C.DAY)))+" 日目",w-395,43,20,WHITE,0,91,0);
-		p.box(w-317,27,2,32,EDGE);
-		p.tile("coin",w-288,61,2,1);
-		p.txt(str(s.gold)+" G",w-188,43,20,GOLD,2,87,0);
+		frame(p,w-590,16,286,54,BASE,EDGE);
+		p.tile("sun",w-559,61,2,1);
+		p.txt(str(1+int(s.tick/float(C.DAY)))+" 日目",w-531,43,20,WHITE,0,91,0);
+		p.box(w-453,27,2,32,EDGE);
+		p.tile("coin",w-424,61,2,1);
+		p.txt(str(s.gold)+" G",w-324,43,20,GOLD,2,87,0);
 	}
-	else {
-		p.tile("coin",407,61,2,1);
-		p.txt(str(s.gold),433,43,21,GOLD,0,80,4);
-	}
+	frame(p,w-292,16,128,54,BASE,EDGE);
+	p.txt(C.PACE_LABEL[C.pace_index(s)],w-228,43,20,GOLD,1,122,0);
+	p.hit("pace",0,w-296,7,136,75);
 	frame(p,w-158,16,76,54,BASE,EDGE);
 	p.txt("×"+str(s.speed),w-120,43,23,GOLD,1,70,0);
 	p.hit("speed",0,w-165,7,86,75);
@@ -2156,6 +2176,11 @@ function click(s,ui,action,value) {
 		if (s.auto_exchange) {
 			ui.notice = "満杯時に換金します。伝説・ロック・各種最強品は保護";
 		}
+		ui.expires = s.tick+80;
+	}
+	else if (action == "pace") {
+		s.pace = (C.pace_index(s)+1)%C.PACE_CROSS.length;
+		ui.notice = "時間感覚: "+C.PACE_LABEL[s.pace]+"（試作比較用）";
 		ui.expires = s.tick+80;
 	}
 	else if (action == "speed") {
