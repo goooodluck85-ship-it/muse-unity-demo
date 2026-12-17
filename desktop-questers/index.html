@@ -26,9 +26,15 @@ function* range(a,b,step=1){
 }
 const C=(()=>{
 const HZ = 20;
-const STEP = 6;
-const TRAIL = 30;
-const GAP = 9;
+const WALK_SPEED = 16;
+const GAP = 54;
+const TRAIL = GAP*3+1;
+const STRIDE = 20;
+const ROAD_INTERVAL = 112;
+const ROAD_CLEARANCE = 90;
+const ROAD_CHANCE = 10;
+const ROAD_RISK_BONUS = 3;
+const ROAD_LIMIT = 2;
 const HOME = [412,448];
 const REST = 70;
 const SEARCH = 32;
@@ -105,6 +111,13 @@ function distance(a, b) {
 	let y = a[1] - b[1];
 	return roundi(sqrt(x*x + y*y));
 }
+function new_road(pos) {
+	return {"origin":pos.slice(),"elapsed":0,"steps":0,"quiet":false, "count":0,"total":0,"completed":0,"resume":"","site":{}};
+}
+function reset_path(s) {
+	s.road.origin = s.pos.slice();
+	s.road.elapsed = 0;
+}
 function power(h) {
 	return ATK[h.job] + (h.level-1)*2 + h.gear.atk;
 }
@@ -149,7 +162,7 @@ function required_xp(level) {
 function grow(s) {
 	let changed = false;
 	for (const slot of range(s.roster.length)) {
-		if (! has(s.team,slot) && s.cleared%RESERVE_INTERVAL != 0) {
+		if (! has(s.team,slot) && (s.cleared+s.road.completed)%RESERVE_INTERVAL != 0) {
 			continue;
 		}
 		let h = s.roster[slot];
@@ -268,7 +281,7 @@ function strength_full(s) {
 	}
 	return result;
 }
-return {HZ,STEP,TRAIL,GAP,HOME,REST,SEARCH,SHOW,MAX_STOPS,LOW_HP,LOG_MAX,BAG_MAX,LEVEL_MAX,XP_CURVE_START,XP_CURVE_GAIN,RESERVE_INTERVAL,EXCHANGE_GOLD,RECRUIT_CHANCE,DEMO_FIRST,DEMO_EVENTS,ENEMY_PERIOD,RESPAWN,CHALLENGE,BOSS_HP_MIN,ARMY_LIMIT,CHEST_CHANCE,RISK_PENALTY,FOE_HP,FOE_HP_GAIN,FOE_ATTACK,FOE_ATTACK_GAIN,BOSS_HP,BOSS_HP_GAIN,BOSS_ATTACK,BOSS_ATTACK_GAIN,OPENING,FOE_OPENING,FOE_INTERVAL,VARIANCE,DRAIN,EVENT_MAX,REWARD_GOLD,RANK_GOLD,ZONE_GOLD,DAY,SAVE_PERIOD,RETRY,OFFLINE,WORLD_MAX,WORLD_MIN,DANGER,COOLDOWN,SEED,NAMES,JOBS,LIFE,ATK,INTERVAL,DEF,HEAL_AT,HEAL,RANK,COLOR,LIMITS,GEAR,ICONS,MONSTERS,SPRITES,SITES,WILD,NATURAL,roll,distance,power,cap,defense,strength,log_event,sound,empty_gear,member,required_xp,grow,rank_for,loot,stash_item,exchange_index,gear_score,store_drop,strength_full};})();
+return {HZ,WALK_SPEED,GAP,TRAIL,STRIDE,ROAD_INTERVAL,ROAD_CLEARANCE,ROAD_CHANCE,ROAD_RISK_BONUS,ROAD_LIMIT,HOME,REST,SEARCH,SHOW,MAX_STOPS,LOW_HP,LOG_MAX,BAG_MAX,LEVEL_MAX,XP_CURVE_START,XP_CURVE_GAIN,RESERVE_INTERVAL,EXCHANGE_GOLD,RECRUIT_CHANCE,DEMO_FIRST,DEMO_EVENTS,ENEMY_PERIOD,RESPAWN,CHALLENGE,BOSS_HP_MIN,ARMY_LIMIT,CHEST_CHANCE,RISK_PENALTY,FOE_HP,FOE_HP_GAIN,FOE_ATTACK,FOE_ATTACK_GAIN,BOSS_HP,BOSS_HP_GAIN,BOSS_ATTACK,BOSS_ATTACK_GAIN,OPENING,FOE_OPENING,FOE_INTERVAL,VARIANCE,DRAIN,EVENT_MAX,REWARD_GOLD,RANK_GOLD,ZONE_GOLD,DAY,SAVE_PERIOD,RETRY,OFFLINE,WORLD_MAX,WORLD_MIN,DANGER,COOLDOWN,SEED,NAMES,JOBS,LIFE,ATK,INTERVAL,DEF,HEAL_AT,HEAL,RANK,COLOR,LIMITS,GEAR,ICONS,MONSTERS,SPRITES,SITES,WILD,NATURAL,roll,distance,new_road,reset_path,power,cap,defense,strength,log_event,sound,empty_gear,member,required_xp,grow,rank_for,loot,stash_item,exchange_index,gear_score,store_drop,strength_full};})();
 const Provider=(()=>{
 function snapshot(mode) {
 	let icons = [];
@@ -388,9 +401,35 @@ function generate(snapshot) {
 	}
 	return world;
 }
+function retarget(s) {
+	if (s.phase != "walk") {
+		return;
+	}
+	let target = null;
+	if (s.target.uid == "boss") {
+		target = s.world.fort;
+	}
+	else {
+		for (const t of s.world.sites) {
+			if (t.uid == s.target.uid) {
+				target = t;
+				break;
+			}
+		}
+	}
+	if (target == null) {
+		s.phase = "choose";
+		s.age = 0;
+		C.log_event(s,"gone","目的地が消えたので再選択","wing");
+		return;
+	}
+	if (C.distance(s.target.pos,target.pos) > 0) {
+		C.reset_path(s);
+	}
+	s.target = copyOf(target);
+}
 function refresh(s, snapshot) {
 	let world = generate(snapshot);
-	let found = false;
 	for (const t of world.sites) {
 		for (const old of s.world.sites) {
 			if (t.uid == old.uid) {
@@ -399,26 +438,13 @@ function refresh(s, snapshot) {
 				break;
 			}
 		}
-		if (t.uid == s.target.uid && s.phase == "walk") {
-			s.target = copyOf(t);
-			found = true;
-		}
-	}
-	if (s.phase == "walk" && s.target.uid == "boss") {
-		s.target = copyOf(world.fort);
-		found = true;
-	}
-	if (s.phase == "walk" && ! found) {
-		s.phase = "choose";
-		s.age = 0;
-		C.log_event(s,"gone","目的地が消えたので再選択","wing");
 	}
 	s.world = world;
+	retarget(s);
 }
-return {site,castle,risk_at,place_fort,generate,refresh};})();
+return {site,castle,risk_at,place_fort,generate,retarget,refresh};})();
 const Battle=(()=>{
-function begin(s, boss) {
-	let t = s.target;
+function begin(s, boss, t) {
 	let enemy = int(t.bias + C.roll(s,2)) % 2;
 	let zone = t.risk + int(C.distance(t.pos,C.HOME)/480.0);
 	if (t.risk > 0) {
@@ -432,7 +458,11 @@ function begin(s, boss) {
 		attack = C.BOSS_ATTACK + s.army*C.BOSS_ATTACK_GAIN;
 	}
 	s.battle = {"enemy":enemy,"hp":hp,"cap":hp,"attack":attack,"next":C.OPENING.slice(),"foe":C.FOE_OPENING,"out":0,"hurt":0,"healed":0,"ko":0,"state":"戦闘中","events":[]};
-	C.log_event(s,"fight",C.MONSTERS[enemy]+" が現れた！","swords");
+	let prefix = "";
+	if (s.road.resume != "") {
+		prefix = "道中で";
+	}
+	C.log_event(s,"fight",prefix+C.MONSTERS[enemy]+" が現れた！","swords");
 }
 function damage(atk, guard, variance) {
 	return maxi(1,atk + variance - guard);
@@ -520,11 +550,11 @@ const Sim=(()=>{
 function lineup(s) {
 	s.trail = [];
 	for (const i of range(C.TRAIL)) {
-		s.trail.push([s.pos[0]-i*C.STEP,s.pos[1],1]);
+		s.trail.push([s.pos[0]-i,s.pos[1],1]);
 	}
 }
 function create(mode = "mock") {
-	let s = {"tick":0,"seed":C.SEED,"world":World.generate(Provider.snapshot(mode)), "phase":"rest","age":0,"pos":C.HOME.slice(),"trail":[],"target":{"uid":"","label":""}, "team":[0,1,2,3],"roster":[],"bag":[],"found":0,"gold":0,"battle":{}, "stash":[],"next_uid":0,"auto_exchange":false,"exchanged":0,"exchange_gold":0, "by_rank":[0,0,0,0,0],"levelups":0,"logs":[],"stops":0,"cleared":0,"wins":0,"bosses":0,"trips":0,"army":0, "next_army":C.ENEMY_PERIOD,"revive":0,"retry":0,"failed_power":0, "last_kind":0,"last_rank":0,"message":"","cue":"","serial":0,"audio":true,"speed":1,"closed":false};
+	let s = {"tick":0,"seed":C.SEED,"world":World.generate(Provider.snapshot(mode)), "phase":"rest","age":0,"pos":C.HOME.slice(),"trail":[],"road":C.new_road(C.HOME),"target":{"uid":"","label":""}, "team":[0,1,2,3],"roster":[],"bag":[],"found":0,"gold":0,"battle":{}, "stash":[],"next_uid":0,"auto_exchange":false,"exchanged":0,"exchange_gold":0, "by_rank":[0,0,0,0,0],"levelups":0,"logs":[],"stops":0,"cleared":0,"wins":0,"bosses":0,"trips":0,"army":0, "next_army":C.ENEMY_PERIOD,"revive":0,"retry":0,"failed_power":0, "last_kind":0,"last_rank":0,"message":"","cue":"","serial":0,"audio":true,"speed":1,"closed":false};
 	for (const i of range(4)) {
 		s.roster.push(C.member(i,1));
 	}
@@ -612,45 +642,117 @@ function choose(s) {
 	}
 	s.target = copyOf(chosen);
 	C.log_event(s,code,REASONS[code]+"「"+chosen.label+"」へ","wing");
+	C.reset_path(s);
+	s.road.quiet = false;
 	enter(s,"walk");
 }
 function go_home(s, code) {
 	let reasons = {"low":"HPが減ったため帰還","full":"探索予定を終えて帰還","loss":"全滅。仲間を連れて撤退","win":"魔王を倒して凱旋"};
 	C.log_event(s,code,reasons[code],"camp");
+	C.reset_path(s);
+	s.road.quiet = code == "low" || code == "loss";
 	enter(s,"return");
 }
+function leg_distance(s) {
+	return int(s.road.elapsed*C.WALK_SPEED/float(C.HZ));
+}
 function move(s, dest) {
-	let d = C.distance(s.pos,dest);
+	let start = s.road.origin;
+	let length = C.distance(start,dest);
+	let previous = leg_distance(s);
+	s.road.elapsed += 1;
+	let traveled = mini(length,leg_distance(s));
 	let facing = s.trail[0][2];
-	if (dest[0] < s.pos[0]) {
+	if (dest[0] < start[0]) {
 		facing = -1;
 	}
-	else if (dest[0] > s.pos[0]) {
+	else if (dest[0] > start[0]) {
 		facing = 1;
 	}
-	if (d <= C.STEP) {
-		s.pos = dest.slice();
+	for (const step of range(previous+1,traveled+1)) {
+		for (const i of range(2)) {
+			s.pos[i] = start[i]+roundi((dest[i]-start[i])*float(step)/length);
+		}
+		s.trail.unshift([s.pos[0],s.pos[1],facing]);
+		s.trail.pop();
+		s.road.steps += 1;
+	}
+	return traveled == length;
+}
+function encounter(s,risk) {
+	let road = s.road;
+	road.site = World.site("road","道中","path",s.pos[0],s.pos[1]);
+	road.site.pos = s.pos.slice();
+	road.site.risk = risk;
+	road.resume = s.phase;
+	road.quiet = true;
+	road.count += 1;
+	road.total += 1;
+	let route = "「"+s.target.label+"」への道中";
+	if (s.phase == "return") {
+		route = "拠点への帰り道";
+	}
+	if (s.roster.length < C.NAMES.length && C.roll(s,100) >= 100-C.RECRUIT_CHANCE) {
+		C.log_event(s,"road",route+"で旅人に出会った","heart");
+		finish(s,"recruit");
+	}
+	else if (C.roll(s,100) < C.CHEST_CHANCE-road.site.risk*C.RISK_PENALTY) {
+		C.log_event(s,"road",route+"で宝箱を発見！","bag");
+		finish(s,"chest");
 	}
 	else {
-		for (const i of range(2)) {
-			s.pos[i] += roundi((dest[i]-s.pos[i])*float(C.STEP)/d);
+		C.log_event(s,"road",route+"で魔物が待ち伏せ！","swords");
+		enter(s,"battle");
+		Battle.begin(s,false,road.site);
+	}
+}
+function travel(s,dest) {
+	let before = s.road.steps;
+	if (move(s,dest)) {
+		return true;
+	}
+	if (before == s.road.steps || s.road.quiet || s.road.count >= C.ROAD_LIMIT) {
+		return false;
+	}
+	if (leg_distance(s)%C.ROAD_INTERVAL == 0 && C.distance(s.pos,dest) >= C.ROAD_CLEARANCE) {
+		let risk = World.risk_at(s.world.fort.pos,s.pos);
+		if (C.roll(s,100) >= 100-C.ROAD_CHANCE-risk*C.ROAD_RISK_BONUS) {
+			encounter(s,risk);
 		}
 	}
-	s.trail.unshift([s.pos[0],s.pos[1],facing]);
-	s.trail.pop();
-	return d <= C.STEP;
+	return false;
+}
+function end_encounter(s) {
+	let resume = s.road.resume;
+	s.road.resume = "";
+	s.road.site = {};
+	enter(s,resume);
+	World.retarget(s);
+	if (s.phase == "walk") {
+		C.log_event(s,"resume","「"+s.target.label+"」へ移動を再開","wing");
+	}
+	else if (s.phase == "return") {
+		C.log_event(s,"resume","拠点への帰還を再開","camp");
+	}
 }
 function finish(s, event) {
-	s.stops += 1;
-	s.cleared += 1;
-	for (const t of s.world.sites) {
-		if (t.uid == s.target.uid) {
-			t.visits += 1;
-			t.until = s.tick + C.COOLDOWN;
-			break;
+	let site = s.target;
+	if (s.road.resume != "") {
+		site = s.road.site;
+		s.road.completed += 1;
+	}
+	else {
+		s.stops += 1;
+		s.cleared += 1;
+		for (const t of s.world.sites) {
+			if (t.uid == site.uid) {
+				t.visits += 1;
+				t.until = s.tick + C.COOLDOWN;
+				break;
+			}
 		}
 	}
-	let boss = s.target.uid == "boss";
+	let boss = site.uid == "boss";
 	if (event == "recruit") {
 		let slot = s.roster.length;
 		s.roster.push(C.member(slot,s.roster[0].level));
@@ -669,10 +771,10 @@ function finish(s, event) {
 			s.army = 0;
 			s.failed_power = 0;
 		}
-		let item = C.loot(s,s.target,boss);
+		let item = C.loot(s,site,boss);
 		s.last_kind = item.kind;
 		s.last_rank = item.rank;
-		let bonus = C.REWARD_GOLD + item.rank*C.RANK_GOLD + s.target.risk*C.ZONE_GOLD;
+		let bonus = C.REWARD_GOLD + item.rank*C.RANK_GOLD + site.risk*C.ZONE_GOLD;
 		s.gold += bonus;
 		s.message = C.GEAR[item.kind]+" +"+str(item.atk);
 		C.log_event(s,"loot",C.RANK[item.rank]+"「"+C.GEAR[item.kind]+"」入手　+"+str(bonus)+" G",C.ICONS[item.kind]);
@@ -702,7 +804,7 @@ function explore(s) {
 	}
 	else {
 		enter(s,"battle");
-		Battle.begin(s,boss);
+		Battle.begin(s,boss,s.target);
 	}
 }
 function tick(s) {
@@ -723,6 +825,7 @@ function tick(s) {
 		}
 		if (s.age >= C.REST) {
 			s.stops = 0;
+			s.road.count = 0;
 			enter(s,"choose");
 		}
 	}
@@ -730,7 +833,7 @@ function tick(s) {
 		choose(s);
 	}
 	else if (s.phase == "walk") {
-		if (move(s,s.target.pos)) {
+		if (travel(s,s.target.pos)) {
 			enter(s,"search");
 			C.log_event(s,"search","「"+s.target.label+"」を探索中","book");
 		}
@@ -746,7 +849,12 @@ function tick(s) {
 			finish(s,"victory");
 		}
 		else if (outcome == -1) {
-			if (s.target.uid == "boss") {
+			if (s.road.resume != "") {
+				C.log_event(s,"road_loss","道中の魔物に敗れた…","swords");
+				s.road.resume = "";
+				s.road.site = {};
+			}
+			else if (s.target.uid == "boss") {
 				s.retry = s.tick + C.RETRY;
 				s.failed_power = mini(130,C.strength_full(s));
 			}
@@ -754,7 +862,7 @@ function tick(s) {
 		}
 	}
 	else if (s.phase == "return") {
-		if (move(s,C.HOME)) {
+		if (travel(s,C.HOME)) {
 			lineup(s);
 			s.trips += 1;
 			C.sound(s,"home");
@@ -767,7 +875,10 @@ function tick(s) {
 			C.grow(s);
 		}
 		if (s.age >= C.SHOW) {
-			if (s.target.uid == "boss") {
+			if (s.road.resume != "") {
+				end_encounter(s);
+			}
+			else if (s.target.uid == "boss") {
 				go_home(s,"win");
 			}
 			else if (ratio(s) < C.LOW_HP) {
@@ -788,7 +899,7 @@ function advance(s, ticks) {
 	}
 }
 function totals(s) {
-	return {"gold":s.gold,"wins":s.wins,"bosses":s.bosses,"items":s.found,"levelups":s.levelups, "recruits":s.roster.length,"exchanged":s.exchanged,"exchange_gold":s.exchange_gold,"cleared":s.cleared};
+	return {"gold":s.gold,"wins":s.wins,"bosses":s.bosses,"items":s.found,"levelups":s.levelups, "recruits":s.roster.length,"exchanged":s.exchanged,"exchange_gold":s.exchange_gold,"cleared":s.cleared,"road":s.road.total};
 }
 function offline(s, elapsed, ui = null) {
 	let seconds = clampi(int(elapsed),0,C.OFFLINE);
@@ -803,7 +914,7 @@ function offline(s, elapsed, ui = null) {
 		for (const key of Object.keys(report)) {
 			report[key] -= before[key];
 		}
-		if (seconds >= 10 || report.cleared > 0 || report.levelups > 0) {
+		if (seconds >= 10 || report.cleared > 0 || report.road > 0 || report.items > 0 || report.levelups > 0) {
 			for (const i of range(ranks.length)) {
 				ranks[i] = s.by_rank[i]-ranks[i];
 			}
@@ -887,7 +998,7 @@ function swap(s, index, slot) {
 	C.log_event(s,"swap",C.NAMES[slot]+" が前線に合流","shield");
 	return true;
 }
-return {lineup,create,enter,ratio,REASONS,evaluate_site,decision_reason,choose,go_home,move,finish,explore,tick,advance,totals,offline,toggle_lock,take_item,equip,swap};})();
+return {lineup,create,enter,ratio,REASONS,evaluate_site,decision_reason,choose,go_home,leg_distance,move,encounter,travel,end_encounter,finish,explore,tick,advance,totals,offline,toggle_lock,take_item,equip,swap};})();
 const Schema=(()=>{
 const VERSION = 2;
 const PHASES = ["rest","choose","walk","search","battle","chest","recruit","victory","return"];
@@ -936,6 +1047,22 @@ function gear_valid(item,version) {
 		return false;
 	}
 	return version == 1 || (fields(item,["locked"]) && is_bool(item.locked) && numbers(item,["count"]) && item.count > 0);
+}
+function road_valid(s) {
+	let r = s.road;
+	if (! numbers(r,["elapsed","steps","count","total","completed"]) || ! fields(r,["origin","quiet","resume","site"])) {
+		return false;
+	}
+	if (! vector(r.origin,2) || ! (is_bool(r.quiet) && is_Dictionary(r.site)) || r.completed > r.total || r.count > r.total) {
+		return false;
+	}
+	if (r.resume == "") {
+		return ! has(r.site,"uid");
+	}
+	if (! has(["walk","return"],r.resume) || ! has(["battle","victory","recruit","chest"],s.phase)) {
+		return false;
+	}
+	return r.quiet && r.count > 0 && site_valid(r.site) && r.site.uid == "road" && C.distance(r.site.pos,s.pos) == 0;
 }
 function readable(data) {
 	if (! numbers(data,["schema","stamp"]) || ! has(data,"state") || ! has([1,VERSION],data.schema)) {
@@ -986,6 +1113,9 @@ function readable(data) {
 		}
 	}
 	if (! fields(s.target,["uid","label"]) || (! has(["rest","choose"],s.phase) && ! site_valid(s.target))) {
+		return false;
+	}
+	if (has(s,"road") && ! road_valid(s)) {
 		return false;
 	}
 	for (const point of s.trail) {
@@ -1063,7 +1193,29 @@ function trim(items,limit) {
 		items.pop();
 	}
 }
+function upgrade_trail(s) {
+	s.road = C.new_road(s.pos);
+	if (s.phase == "return") {
+		s.road.quiet = true;
+	}
+	let trail = [];
+	for (const i of range(mini(30,s.trail.length))) {
+		let a = s.trail[i];
+		trail.push(a);
+		if (i+1 >= s.trail.length) {
+			break;
+		}
+		let b = s.trail[i+1];
+		for (const k of range(1,6)) {
+			trail.push([a[0]+roundi((b[0]-a[0])*k/6.0),a[1]+roundi((b[1]-a[1])*k/6.0),a[2]]);
+		}
+	}
+	s.trail = trail;
+}
 function normalize(s,replace_fort) {
+	if (! has(s,"road")) {
+		upgrade_trail(s);
+	}
 	trim(s.logs,C.LOG_MAX);
 	trim(s.trail,C.TRAIL);
 	if (s.trail.length == 0) {
@@ -1089,16 +1241,7 @@ function normalize(s,replace_fort) {
 	}
 	if (replace_fort) {
 		World.place_fort(s.world);
-		if (s.phase == "walk") {
-			if (s.target.uid == "boss") {
-				s.target = copyOf(s.world.fort);
-			}
-			for (const t of s.world.sites) {
-				if (t.uid == s.target.uid) {
-					s.target = copyOf(t);
-				}
-			}
-		}
+		World.retarget(s);
 	}
 }
 function migrate(data) {
@@ -1112,7 +1255,7 @@ function migrate(data) {
 	normalize(data.state,legacy);
 	return data;
 }
-return {VERSION,PHASES,pack,fields,numbers,vector,site_valid,gear_valid,readable,valid,migrate_v1,trim,normalize,migrate};})();
+return {VERSION,PHASES,pack,fields,numbers,vector,site_valid,gear_valid,road_valid,readable,valid,migrate_v1,trim,upgrade_trail,normalize,migrate};})();
 const UI=(()=>{
 const INK = "#101329";
 const BASE = "#19233d";
@@ -1258,7 +1401,7 @@ function landscape(p,s) {
 	for (const t of s.world.sites) {
 		let x = t.pos[0];
 		let y = t.pos[1];
-		let active = t.uid == s.target.uid && (s.phase == "walk" || s.phase == "search");
+		let active = t.uid == s.target.uid && (s.phase == "walk" || s.phase == "search" || s.road.resume == "walk");
 		if (active) {
 			p.box(x-48,y-63,96,90,"#fff2a42b");
 			for (const dx of [-1,1]) {
@@ -1291,7 +1434,7 @@ function route(p,s) {
 	if (d == 0) {
 		return;
 	}
-	for (const i of range(15+(s.tick*2)%21,d-27,21)) {
+	for (const i of range(15+s.road.steps%21,d-27,21)) {
 		let x = roundi(s.pos[0]+(point[0]-s.pos[0])*float(i)/d);
 		let y = roundi(s.pos[1]+(point[1]-s.pos[1])*float(i)/d);
 		p.box(x-4,y-4,8,8,"#694427bd");
@@ -1324,13 +1467,18 @@ function party(p,s) {
 			p.tile("wing",x,y-10,2,point[2]);
 			continue;
 		}
-		let stride = (s.tick+i*4)%12;
-		let f = int(stride/3.0);
+		let stride = (s.road.steps+i*6)%C.STRIDE;
+		let f = int(stride*4.0/C.STRIDE);
 		let lift = 0;
 		if (moving) {
-			lift = roundi(6*abs(sin(stride*PI/6.0)));
-			let age = (s.tick+i*5)%10;
-			p.tile("puff",x-point[2]*(14+age*2),y-2-age,0.82-age*0.065,point[2]);
+			lift = roundi(4*abs(sin(stride*2.0*PI/C.STRIDE)));
+			let age = stride%int(C.STRIDE/2.0);
+			if (age < 7) {
+				p.tile("puff",x-point[2]*(12+age),y-2-age,0.65-age*0.07,point[2]);
+			}
+		}
+		else if (s.road.resume != "") {
+			f = 0;
 		}
 		else {
 			f = int((s.tick+i*3)/10.0)%2;
@@ -1490,12 +1638,22 @@ function reward_position(s) {
 	let side = s.trail[0][2];
 	let best = -1000;
 	let result = [x,y];
-	for (const offset of [85,-85,153,-153,222,-222]) {
+	let offsets = [[85,0],[-85,0],[153,0],[-153,0],[222,0],[-222,0]];
+	if (s.road.resume != "" && y >= 350) {
+		offsets.push([32,-86]);
+		offsets.push([-32,-86]);
+	}
+	for (const candidate of offsets) {
+		let offset = candidate[0];
+		y = maxi(221,s.pos[1])+candidate[1];
 		let u = x+side*offset;
 		if (u < 55 || u > 1225) {
 			continue;
 		}
-		let score = -abs(offset);
+		let score = -abs(offset)-abs(candidate[1]);
+		if (s.road.resume == "walk" && abs(s.target.pos[0]-u) < 72 && abs(s.target.pos[1]-y) < 105) {
+			score -= 180;
+		}
 		let label_y = y-154;
 		if (y < 261) {
 			label_y = y+54;
@@ -1608,6 +1766,9 @@ function header(p,s,w) {
 }
 function status(s) {
 	let label = STATUS[s.phase];
+	if (s.road.resume != "") {
+		label = "道中・"+label;
+	}
 	if (s.phase == "walk" || s.phase == "search") {
 		label += "　"+s.target.label;
 	}
@@ -1869,7 +2030,7 @@ function adventure_report(p,r,w,h) {
 	p.tile("star",x+55,y+188,2,1);
 	p.txt("レベルアップ 延べ "+str(r.levelups)+" 回　加入 "+str(r.recruits)+" 人",x+94,y+169,20,WHITE,0,462,0);
 	p.tile("bag",x+55,y+237,2,1);
-	p.txt("装備入手 "+str(r.items)+" 個",x+94,y+218,20,WHITE,0,462,0);
+	p.txt("装備入手 "+str(r.items)+" 個　道中イベント "+str(r.road)+" 回",x+94,y+218,20,WHITE,0,462,0);
 	for (const i of range(C.RANK.length)) {
 		let a = x+82+i*109;
 		p.box(a-51,y+247,103,60,CARD);
@@ -1959,7 +2120,7 @@ function draw(p,s,ui,mobile) {
 		if (has(ui.report,"seconds")) {
 			btn(p,"冒険報告",x+279,row+67,176,54,"report",0,false);
 		}
-		p.txt("自動換金 "+str(s.exchanged)+" 個　"+str(s.exchange_gold)+" G",x,row+48,16,DIM,0,430,0);
+		p.txt("道中 "+str(s.road.total)+" 回　自動換金 "+str(s.exchanged)+" 個　"+str(s.exchange_gold)+" G",x,row+48,16,DIM,0,430,0);
 		p.txt("探索 "+str(s.cleared)+"　勝利 "+str(s.wins)+"　魔王討伐 "+str(s.bosses)+"　入手 "+str(s.found),x,row+24,19,GOLD,0,mini(600,w-x-23),0);
 	}
 	if (mobile && p.tall()) {
